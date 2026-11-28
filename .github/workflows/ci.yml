@@ -91,7 +91,7 @@ jobs:
           fi
           docker build -q -t gitleaks .github/gitleaks
           docker run --rm -v "$PWD:/repo" -w /repo gitleaks \
-            git --redact --no-banner --log-opts="$range" .
+            git --redact --no-banner --log-opts="--text $range" .
 
   # Each platform on a runner of its own architecture, no emulation. The name stays
   # "image (<platform>)": the ruleset for main requires the checks by that name.

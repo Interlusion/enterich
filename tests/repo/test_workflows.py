@@ -38,7 +38,8 @@ def test_the_secrets_job_runs_the_pinned_gitleaks_redacted_over_the_full_history
     secrets = job("secrets")
     assert "fetch-depth: 0" in secrets
     assert "docker build -q -t gitleaks .github/gitleaks" in secrets
-    assert 'git --redact --no-banner --log-opts="$range" .' in secrets
+    # --text: without it git leaves out a binary file's content, and a secret in it
+    assert 'git --redact --no-banner --log-opts="--text $range" .' in secrets
     assert "BASE: ${{ github.event.pull_request.base.sha || github.event.before }}" in secrets
 
 
