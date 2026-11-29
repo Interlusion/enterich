@@ -4,6 +4,10 @@ All notable changes to Enterich are recorded here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+### Fixed
+
+- A create or update stays a success when Enterich fails unexpectedly while it adds the draft's comment or writes the result: the agent gets the draft with a warning naming the failure, and the log an `error` line. Before, the agent was told the operation failed, though the draft was saved (REQ-001-PRS-F015).
+
 ## [0.7.0] - 2026-11-21
 
 ### Changed
