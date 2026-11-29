@@ -27,6 +27,8 @@ MAX_TOKEN_LENGTH = 8 * 1024
 MAX_JWKS_BYTES = 1024 * 1024
 JWKS_TTL = 300.0
 JWKS_RETRY_INTERVAL = 30.0
+# For the whole fetch: the client's own timeout starts anew with each part of an answer
+JWKS_FETCH_TIMEOUT = 15.0
 ACCESS_TOKEN_TYPES = frozenset({"at+jwt", "application/at+jwt"})
 
 
@@ -99,7 +101,11 @@ class JwksCache:
             return
         self._last_attempt = self._clock()
         try:
-            keys = await self._fetch()
+            with anyio.fail_after(JWKS_FETCH_TIMEOUT):
+                keys = await self._fetch()
+        except TimeoutError:
+            log.event("jwks", logging.WARNING, outcome="failed", reason="too slow", keys=0)
+            return
         except (httpx2.HTTPError, ValueError, RecursionError, _JwksError) as exc:
             # RecursionError: a JSON body nested too deep for the parser.
             # _fetch's own messages name the cause and hold no secret; others by type.
