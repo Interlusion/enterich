@@ -14,7 +14,7 @@ import pytest
 
 from enterich import erpnext as erpnext_module
 from enterich import shapes, tools
-from enterich.erpnext import ErpnextError
+from enterich.erpnext import Erpnext, ErpnextError
 from enterich.tools import invoicing
 from tests.conftest import Logs
 from tests.fakes.erpnext import (
@@ -843,6 +843,57 @@ def test_a_written_draft_whose_result_fails_keeps_its_duplicate_warning(
     _, comment = erp.comments
     assert comment["reference_name"] == second["name"]
     assert comment["content"].endswith(f"<br>{duplicate}<br>{failure}")
+
+
+def test_a_comment_that_fails_unexpectedly_still_returns_the_draft(
+    mcp: Session, erp: FakeErpnext, logs: Logs, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # REQ-001-PRS-F015: ERPNext saved the draft, so it isn't reported as refused
+    async def broken(*_: object) -> None:
+        raise RuntimeError("a bug")
+
+    monkeypatch.setattr(Erpnext, "add_comment", broken)
+    monkeypatch.setattr(tools, "UNEXPECTED", "Enterich broke.")
+    result = create(mcp)
+    assert not result.error, result.text
+    data = result.data
+    assert data["name"] in erp.docs["Sales Invoice"]
+    assert data["items"]
+    assert data["warnings"] == ["Enterich's comment may be missing from the draft: Enterich broke."]
+    [line] = logs.events("operation")
+    assert line["outcome"] == {"document": data["name"]}
+    [failure] = logs.events("error")
+    assert (failure["operation"], failure["call"]) == ("create_draft_sales_invoice", line["call"])
+
+
+def test_a_result_that_cant_be_written_still_returns_the_draft(
+    mcp: Session, erp: FakeErpnext, logs: Logs, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # REQ-001-PRS-F015: the warnings known by then, the comment's among them, stay
+    write = tools.to_text
+
+    def broken(result: dict[str, Any]) -> str | None:
+        if "items" in result:
+            raise RuntimeError("a bug")
+        return write(result)
+
+    monkeypatch.setattr(tools, "to_text", broken)
+    monkeypatch.setattr(tools, "UNEXPECTED", "Enterich broke.")
+    erp.fail(COMMENT_METHOD, 403, error(403, "PermissionError", "Not permitted"))
+    result = create(mcp)
+    assert not result.error, result.text
+    data = result.data
+    assert data["name"] in erp.docs["Sales Invoice"]
+    assert "items" not in data
+    comment, failure = data["warnings"]
+    assert comment.startswith("Enterich's comment couldn't be added to the draft: ")
+    assert failure == (
+        "ERPNext saved the draft, but Enterich couldn't build the rest of this result "
+        "(Enterich broke). Read the draft to see it."
+    )
+    [line] = logs.events("operation")
+    assert line["outcome"] == {"document": data["name"]}
+    assert len(logs.events("error")) == 1
 
 
 def test_the_comment_stays_within_the_operation_time(
