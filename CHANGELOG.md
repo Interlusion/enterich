@@ -4,6 +4,11 @@ All notable changes to Enterich are recorded here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+### Fixed
+
+- A create or update stays a success when Enterich fails unexpectedly while it adds the draft's comment or writes the result: the agent gets the draft with a warning naming the failure, and the log an `error` line. Before, the agent was told the operation failed, though the draft was saved (REQ-001-PRS-F015).
+- A fetch of the signing keys ends after 15 seconds and counts as failed, with a `jwks` line whose `reason` is `too slow`. Before, an authorization server answering a little at a time could hold it open far longer, and requests that needed the keys waited (REQ-002-PRS-NF011).
+
 ## [0.7.0] - 2026-11-21
 
 ### Changed

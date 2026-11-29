@@ -133,6 +133,7 @@ async def _comment(
     origin: str,
     warnings: list[str],
     deadline: float,
+    call: str,
 ) -> list[str]:
     """REQ-001-PRS-F015: one comment with the origin and the warnings, as plain text, by the
     operation's deadline; a failure is one more warning. Only a refusal says it wasn't added:
@@ -147,6 +148,9 @@ async def _comment(
             return [*warnings, f"Enterich's comment couldn't be added to the draft: {refused}"]
         except ErpnextError as exc:
             return [*warnings, f"Enterich's comment may be missing from the draft: {exc}"]
+        except Exception as exc:  # noqa: BLE001 - logged; the draft is written
+            log.failure(exc, context.settings.secrets, operation=op.name, call=call)
+            return [*warnings, f"Enterich's comment may be missing from the draft: {UNEXPECTED}"]
     if scope.cancelled_caught:
         return [
             *warnings,
@@ -343,9 +347,16 @@ async def _attempt(
     # The draft is written: it gets its comment, and the agent its number, whatever its size
     origin = _origin(op, call, inputs)
     result["warnings"] = await _comment(
-        context, op, str(result["name"]), origin, result["warnings"], deadline
+        context, op, str(result["name"]), origin, result["warnings"], deadline, call
     )
-    return _write_text(result), _outcome(op, result)
+    try:
+        text = _write_text(result)
+    except Exception as exc:  # noqa: BLE001 - _written logs it; the draft is written
+        known = result["warnings"]
+        result = _written(context, op, meter, exc, call)
+        result["warnings"] = [*known, result["warnings"][-1]]  # the last names the failure
+        text = _write_text(result)
+    return text, _outcome(op, result)
 
 
 def _written(

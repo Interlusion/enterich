@@ -211,7 +211,7 @@ It SHALL answer a missing or refused token with 401, a token whose `scope` claim
 | `start` | at start | version, resource URL, issuer, client, subject, company, leeway, offered operations, warnings |
 | `operation` | each operation | operation, `call` (Enterich's random ID of the operation, 12 hexadecimal digits, which a written draft's comment names; REQ-001-PRS-F015), `request_id` (the ID of the client's JSON-RPC request, as a string cut to 200 characters), arguments (strings and keys cut to 200 characters, lists and objects to their first 100 items), `sub`, `sid` (null when the token has none), `outcome` (`{"rows": n}`, `{"document": "<name>"}`, or `{"refusal": "<text>"}` with the refusal as in REQ-001-PRS-F008), duration, number of ERPNext calls and their total duration |
 | `rejection` | each rejection | status, reason, `sub` and client where the signature was valid |
-| `jwks` | each JWKS fetch | outcome, number of keys, and for a failed fetch the reason: `status <code>`, `too large`, `no keys`, `no usable signing keys`, or the type of a transport or JSON error |
+| `jwks` | each JWKS fetch | outcome, number of keys, and for a failed fetch the reason: `status <code>`, `too large`, `too slow`, `no keys`, `no usable signing keys`, or the type of a transport or JSON error |
 | `error` | an unexpected exception, or a configuration Enterich refuses | operation and its `call` if any, exception type, message and traceback without secrets; for a refused configuration, the problems |
 | `library` | a line from a library or the HTTP server | logger, message, and the exception type and traceback if any |
 
@@ -257,13 +257,13 @@ It SHALL answer a missing or refused token with 401, a token whose `scope` claim
 
 #### REQ-002-PRS-NF011: Limits
 
-**Description**: Enterich SHALL refuse request bodies over 1 MiB with 413, read at most 10 MiB of each ERPNext response, and end each ERPNext call after 30 seconds and each operation, its comment on the draft included, after 60 seconds.
+**Description**: Enterich SHALL refuse request bodies over 1 MiB with 413, read at most 10 MiB of each ERPNext response, and end each ERPNext call after 30 seconds, each operation, its comment on the draft included, after 60 seconds, and each JWKS fetch, its whole answer included, after 15 seconds.
 
 **Related URS**: REQ-002-URS-NF009
 
 **Definition of Done**:
 
-- A 2 MiB POST gets 413 before token parsing; a fake ERPNext that doesn't answer produces a tool error after 30 s; a create whose calls exceed 60 s before ERPNext answers its write ends with a tool error; once the draft is written, the comment gets what is left of the 60 s, and REQ-001-PRS-F015 says what the result carries; a 20 MiB ERPNext response ends as a tool error.
+- A 2 MiB POST gets 413 before token parsing; a fake ERPNext that doesn't answer produces a tool error after 30 s; a create whose calls exceed 60 s before ERPNext answers its write ends with a tool error; once the draft is written, the comment gets what is left of the 60 s, and REQ-001-PRS-F015 says what the result carries; a 20 MiB ERPNext response ends as a tool error; a JWKS answer still arriving after 15 s counts as a failed fetch.
 - Verification: test.
 - Evidence: Enterich's test suite.
 

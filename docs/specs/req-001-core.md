@@ -413,6 +413,7 @@ Only a fixed list of operations, without generic method calls, closes these door
 - Markup in a warning reaches ERPNext escaped, as text.
 - A create whose saved draft Enterich fails to read into its result (a tax detail that isn't a number) returns the draft's name and `modified` with a warning naming the failure, leaves its comment, and its log line records the document. With `allow_duplicate: true` and a match, the match's warning comes before the failure's, in the result and in the comment.
 - A failing comment call yields a result with the draft and a warning that the comment is missing; so does a comment call that would end after the operation's 60 seconds, and the result comes within them.
+- A failure Enterich didn't foresee, while the comment is added or the result is written, still yields a result with the draft and a warning naming the failure, and writes an `error` log line.
 - Verification: test.
 - Evidence: Enterich's test suite; the end-to-end test against a real ERPNext v16 site.
 
