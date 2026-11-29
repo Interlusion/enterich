@@ -14,6 +14,7 @@ import httpx2
 import pytest
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
+from enterich import auth
 from enterich.auth import MAX_JWKS_BYTES, JwksCache, KeysUnavailable, Verifier, last_refusal
 from enterich.config import Settings
 from tests.conftest import Logs
@@ -462,6 +463,32 @@ class Chunks(httpx2.AsyncByteStream):
     async def __aiter__(self) -> AsyncIterator[bytes]:
         for part in self._parts:
             yield part
+
+
+class Trickle(httpx2.AsyncByteStream):
+    """An answer that never ends: each part comes soon after the one before."""
+
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        while True:
+            await anyio.sleep(0.05)
+            yield b" "
+
+
+async def test_a_jwks_still_arriving_after_the_limit_counts_as_unavailable(
+    signer: Signer, logs: Logs, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # REQ-002-PRS-NF011: the client's own timeout starts anew with each part
+    monkeypatch.setattr(auth, "JWKS_FETCH_TIMEOUT", 0.2)
+
+    def handle(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, stream=Trickle())
+
+    client = httpx2.AsyncClient(transport=httpx2.MockTransport(handle))
+    v = Verifier(settings(), JwksCache(JWKS_URL, client))
+    with anyio.fail_after(2), pytest.raises(KeysUnavailable):
+        await v.verify_token(token(signer))
+    [line] = logs.events("jwks")
+    assert (line["outcome"], line["reason"]) == ("failed", "too slow")
 
 
 def chunked_jwks(signer: Signer, length: int) -> JwksCache:
