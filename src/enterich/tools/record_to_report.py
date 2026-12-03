@@ -364,24 +364,26 @@ def _summary(row: dict[str, Any]) -> dict[str, Any]:
 
 async def report_general_ledger(inputs: ReportGeneralLedger, context: Context) -> dict[str, Any]:
     # ERPNext's own checks don't name the input, and pass another company's account.
+    # ERPNext finds an account by its exact name, so the report gets the stored one.
+    account = party = None
     if inputs.account is not None:
-        await get_named(
+        account = await get_named(
             context, "Account", inputs.account, field="account", what="the account", company=True
         )
     if inputs.party is not None and inputs.party_type is not None:
         what = f"the {inputs.party_type.lower()}"
-        await get_named(context, inputs.party_type, inputs.party, field="party", what=what)
+        party = await get_named(context, inputs.party_type, inputs.party, field="party", what=what)
     filters: dict[str, Any] = {
         "company": context.settings.company,
         "from_date": inputs.from_date.isoformat(),
         "to_date": inputs.to_date.isoformat(),
     }
-    if inputs.account is not None:
-        filters["account"] = [inputs.account]
+    if account is not None:
+        filters["account"] = [account["name"]]
     if inputs.party_type is not None:
         filters["party_type"] = inputs.party_type
     if inputs.party is not None:
-        filters["party"] = [inputs.party]
+        filters["party"] = [party["name"] if party is not None else inputs.party]
     if inputs.voucher_no is not None:
         filters["voucher_no"] = inputs.voucher_no
     # As the desk sends them; without categorize_by, one row per GL entry.
