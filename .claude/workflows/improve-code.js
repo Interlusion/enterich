@@ -1,6 +1,6 @@
 export const meta = {
   name: 'improve-code',
-  description: 'Code lens of the improvement pipeline (ADR-008): survey each record of the code\'s vocabulary for what a path loses, a wrong outcome after a side effect, a rule written twice or a pattern one place misses; verify each finding adversarially with both sides shown',
+  description: 'Code lens of the improvement pipeline (ADR-008): survey each record of the code\'s vocabulary for what a path loses, a wrong outcome after a side effect, a result unlike the backend\'s own, a rule written twice or a pattern one place misses; verify each finding adversarially with both sides shown',
   whenToUse: 'After harness/modules.py has written a run directory (harness/runs/<date>-code); args: {run, brief: the output of harness/project.py brief, records: the "promise" names of the run\'s modules.jsonl (with since: those its since.json names under "records"), since: the commit given to modules.py, verifyPerSurvey, patterns, reserve}',
   phases: [
     { title: 'Survey', detail: 'one agent per record of modules: a group of modules for the local concerns, or the whole code for one concern across it' },
@@ -48,6 +48,10 @@ const CONCERNS = {
   'wrong-outcome': {
     means: 'after a side effect took place (a write, a comment, a fetch that changed state), a later failure is reported as if nothing happened, or a success is reported for what did not take effect',
     bar: 'the side effect, the later failure or the missing effect, and what the caller is told instead of what happened',
+  },
+  'unlike-backend': {
+    means: 'a check, a comparison, an input bound or a figure the code works out from the backend\'s data comes out otherwise than the backend itself does with the same data (a name compared exactly where the backend folds case, an amount accepted finer than it is stored, a report\'s rows read in a shape the backend doesn\'t build, a year or a row picked otherwise than the backend picks it), so the agent gets a wrong refusal, a missed duplicate or a wrong figure, or a write takes effect otherwise than given, without an error',
+    bar: 'the data and the input, the code\'s result quoted with path:line, and the backend\'s own result for the same: run on the local end-to-end site, or quoted from the backend\'s code at the version that site runs; the tests\' fakes alone confirm nothing, since a fake accepts what a real site refuses',
   },
   'rule-twice': {
     means: 'one rule (a limit, a format, a mapping, a message, a list of fields) is written in two places, so that a change to one would leave the other behind',
