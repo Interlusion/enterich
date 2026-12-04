@@ -317,6 +317,26 @@ def test_the_ledger_call_carries_the_given_inputs_as_lists(mcp: Session, erp: Fa
     }
 
 
+def test_the_ledger_call_carries_the_stored_names_of_an_account_and_a_party_given_otherwise(
+    mcp: Session, erp: FakeErpnext
+) -> None:
+    # REQ-001-PRS-F027: ERPNext's General Ledger finds an account by its exact name, so a name
+    # found in another letter case, or without its accents, must go out as stored.
+    mcp.call(
+        "report_general_ledger",
+        {
+            "from_date": "2026-10-01",
+            "to_date": "2026-10-31",
+            "account": BANK.upper(),
+            "party_type": "Customer",
+            "party": "cust-0001",
+        },
+    )
+    filters = report_call(erp, "General Ledger").param("filters")
+    assert filters["account"] == [BANK]
+    assert filters["party"] == ["CUST-0001"]
+
+
 def test_a_party_type_alone_filters_the_ledger_without_a_lookup(
     mcp: Session, erp: FakeErpnext
 ) -> None:

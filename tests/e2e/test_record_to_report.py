@@ -97,6 +97,18 @@ def test_general_ledger_of_an_account_runs_its_balance(mcp: Session, seeded: See
     assert report["currency"] == "EUR"
 
 
+def test_general_ledger_of_an_account_given_in_another_letter_case(
+    mcp: Session, seeded: Seed
+) -> None:
+    # ERPNext's report finds an account by its exact name, so the stored one must be sent.
+    exact = mcp.call("report_general_ledger", {**year(seeded), "account": seeded.bank_ledger})
+    other = mcp.call(
+        "report_general_ledger", {**year(seeded), "account": seeded.bank_ledger.upper()}
+    )
+    assert not other.error
+    assert other.data == exact.data
+
+
 def test_general_ledger_of_an_account_in_another_currency(mcp: Session, seeded: Seed) -> None:
     report = mcp.call(
         "report_general_ledger", {**year(seeded), "account": seeded.foreign_ledger}
