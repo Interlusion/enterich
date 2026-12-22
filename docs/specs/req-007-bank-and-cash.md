@@ -159,7 +159,7 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 - **Invoice**: each invoice in `references` appears once and is a submitted invoice of the assigned company for the draft's party, not a return, not on hold (a purchase invoice), with an outstanding amount;
 - **Allocated amount**: each `allocated_amount` is at most its invoice's outstanding amount;
-- **Allocations together**: the allocations together are at most the paid amount: the given references, or when an update gives none, the draft's as saved; the given `paid_amount`, or the draft's. An update that gives neither isn't checked.
+- **Allocations together**: the allocations together are at most the paid amount: the given references, or when an update gives none, the draft's as saved; the given `paid_amount`, or the draft's. An update that gives neither isn't checked: a person may have added a deduction to the draft, such as a cash discount, that covers the difference, and ERPNext submits no draft with a difference left.
 
 The rules on single references apply to the given references; ERPNext checks the saved ones itself.
 
