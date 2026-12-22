@@ -16,6 +16,11 @@ updates:
     groups:
       images:
         update-types: [minor, patch]
+    # A new Python version is a change of its own, with requires-python and the lock: the
+    # image build finds no other Python than pyproject.toml's. Its patches still come.
+    ignore:
+      - dependency-name: python
+        update-types: [version-update:semver-major, version-update:semver-minor]
   # The ERPNext site of the end-to-end tests: each newer ERPNext is a pull request of its
   # own, so a run against it can be started on its branch before merging.
   - package-ecosystem: docker-compose
