@@ -40,7 +40,7 @@ The project code is **ENTR**. Outside this repository, IDs carry it: `ENTR-REQ-0
 
 ## Changes
 
-A **substantive change** adds, removes or rewords a requirement, or changes a term so that a requirement covers other cases; a typo, a link, formatting, a case's key or clearer wording keeps the meaning and isn't one. A spec's `Date` is the date of its last change.
+A **substantive change** adds, removes or rewords a requirement, or changes a term so that a requirement covers other cases; a typo, a link, formatting, a case's key, a case added for what the requirement already says, or clearer wording keeps the meaning and isn't one. A spec's `Date` is the date of its last change.
 
 - **Draft:** a spec is Draft until the maintainer baselines it, and edited in place.
 - **Baselined, until Enterich's 1.0.0:** still edited in place; a substantive change raises the spec's `Version`, and its commit says why.
