@@ -5,7 +5,7 @@
 | **Status** | Baselined |
 | **Version** | 1.0 |
 | **Date** | 2026-12-22 |
-| **Next case key** | D048 |
+| **Next case key** | D053 |
 | **Author** | loxy (drafted with Claude) |
 
 ## Intended Use
@@ -131,6 +131,9 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 - D026 Rate: A create sends a row given without `rate` without one.
 - D027 Rate: An update sends a row given without `rate` without one.
 - D028 Rate: With a row given without `rate`, the result shows the rate ERPNext set.
+- D048 An update giving `taxes_and_charges` sends the template and its rows.
+- D049 An update with an empty `taxes_and_charges` sends it empty and no tax rows.
+- D050 A create returns the draft with exactly the catalogued fields.
 - Verification: test.
 
 #### REQ-004-PRS-F006: Duplicate match for sales invoices
@@ -159,6 +162,7 @@ Submitted invoices aren't matched: the duplicate this catches is a create repeat
 - D038 A create with an item on two rows of 1 matches a draft with those two rows.
 - D039 A create with an item on two rows of 1 doesn't match a draft with a single row of 1.
 - D040 A create whose item codes differ from a draft's only in letter case matches it (REQ-001-PRS-F027).
+- D051 The duplicate check sends ERPNext exactly the catalogued call.
 - Verification: test.
 
 #### REQ-004-PRS-F007: Sales return drafts
@@ -173,6 +177,7 @@ Submitted invoices aren't matched: the duplicate this catches is a create repeat
 - D042 An update giving `items` sends exactly those rows of ERPNext's return and `modified`.
 - D043 An update giving `posting_date` and `remarks` sends them, `set_posting_time` 1 and `modified`, and no rows.
 - D044 A return against a POS invoice is refused naming `return_against`, without a write.
+- D052 A create returns the draft with exactly the catalogued fields.
 - Verification: test.
 
 #### REQ-004-PRS-F008: Duplicate match for sales returns
@@ -233,7 +238,7 @@ Customer names are not in report rows; `get_customer` gives them.
 | sales invoices | Sales Invoice | `company` | `posting_date` desc, `name` desc |
 | `list_sales_tax_templates` | Sales Taxes and Charges Template | `company` | `name` |
 | `report_accounts_receivable` | Accounts Receivable | `company`, `report_date`, `party_type` Customer, `party` (a list holding `customer`, when given), `ageing_based_on` (`Due Date` or `Posting Date`), `age_as_on` `Report Date`, `range` `30, 60, 90, 120` | ERPNext's |
-| duplicate check | Sales Invoice, with `name`, `items.item_code`, `items.qty` and `items.is_free_item` (one row per item) in one call | `company`, `docstatus` 0, `customer`, `posting_date` | — |
+| duplicate check | Sales Invoice, with `name`, `items.item_code`, `items.qty` and `items.is_free_item` (one row per item) in one call | `company`, `docstatus` 0, `customer`, `posting_date` | `name` |
 | sales returns | the invoice with `frappe.client.get`; its return with `erpnext.accounts.doctype.sales_invoice.sales_invoice.make_sales_return` (`source_name`) | — | — |
 | duplicate check of a sales return | Sales Invoice | `company`, `docstatus` 0, `is_return` 1, `return_against` | `name` |
 

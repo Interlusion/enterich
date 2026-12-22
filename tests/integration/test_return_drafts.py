@@ -273,6 +273,44 @@ def test_a_create_returns_the_draft(mcp: Session, erp: FakeErpnext) -> None:
     assert result["warnings"] == []
 
 
+# REQ-004-D052
+@pytest.mark.parametrize("side", ["sales", "purchase"])
+def test_a_return_create_returns_exactly_the_catalogued_fields(
+    mcp: Session, erp: FakeErpnext, side: str
+) -> None:
+    doctype, draft, party = {
+        "sales": ("Sales Invoice", SALES_DRAFT, "customer"),
+        "purchase": ("Purchase Invoice", PURCHASE_DRAFT, "supplier"),
+    }[side]
+    erp.docs[doctype].pop(draft)
+    items = [{"item_code": "SKU-1", "qty": 1}]
+    dated = {} if side == "sales" else {"bill_no": "CN-1", "bill_date": "2026-10-20"}
+    result = create(mcp, f"create_draft_{side}_return", items=items, **dated)
+    assert not result.error, result.text
+    note = result.data
+    bought = side == "purchase"
+    assert set(note) == {
+        *("name", "modified", "status", "docstatus", "company", party, "posting_date"),
+        *("due_date", "currency", "net_total", "total_taxes_and_charges", "grand_total"),
+        *("taxes", "tax_summary", "items", "return_against", "url", "warnings", "truncated"),
+        "outside_text",
+        *(("bill_date",) if bought else ()),
+    }
+    [line], [tax], [summary] = note["items"], note["taxes"], note["tax_summary"]
+    assert set(line) == {
+        *("item_code", "qty", "rate", "amount", "is_free_item", "outside_text"),
+        *(("expense_account",) if bought else ()),
+    }
+    assert set(tax) == {
+        *("account_head", "rate", "tax_amount", "outside_text"),
+        *(("add_deduct_tax", "category") if bought else ()),
+    }
+    assert set(summary) == {"account_head", "rate", "taxable_amount", "tax_amount", "outside_text"}
+    assert note["outside_text"] == ({"bill_no": "CN-1"} if bought else {})
+    if bought:
+        assert note["bill_date"] == "2026-10-20"
+
+
 def test_the_return_tools_carry_their_annotations_and_say_how_to_retry(mcp: Session) -> None:
     tools = {t["name"]: t for t in mcp.tools()}
     for side in ("sales", "purchase"):

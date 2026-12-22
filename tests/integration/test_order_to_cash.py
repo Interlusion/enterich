@@ -274,6 +274,7 @@ def test_list_sales_invoices_sends_exactly_the_catalogued_call(
 
 # REQ-001-D093
 # REQ-004-D009, REQ-004-D010
+# REQ-004-D006
 @pytest.mark.parametrize(
     ("state", "filters"),
     [
@@ -564,6 +565,7 @@ def test_a_get_links_the_name_erpnext_answers_with(mcp: Session, erp: FakeErpnex
 
 # REQ-001-D001, REQ-001-D045
 # REQ-004-D011, REQ-004-D012, REQ-004-D014
+# REQ-004-D013
 def test_list_sales_tax_templates_sends_exactly_the_catalogued_call(
     mcp: Session, erp: FakeErpnext
 ) -> None:

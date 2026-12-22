@@ -41,7 +41,7 @@ INVOICE_DETAIL_FIELDS = (
     "remarks",
 )
 TEMPLATE_FIELDS = ("name", "title", "is_default", "tax_category", "disabled")
-# The ageing ranges' upper bounds in days, as ERPNext's aged reports take them (REQ-004-OTC-F004)
+# The ageing ranges' upper bounds in days, as ERPNext's aged reports take them (REQ-004-PRS-F004)
 AGEING_DAYS = (30, 60, 90, 120)
 # range0: not yet due; then one per range, and one over the last bound
 AGEING = tuple(f"range{i}" for i in range(len(AGEING_DAYS) + 2))

@@ -183,6 +183,7 @@ def test_a_create_without_optional_inputs_sends_no_date_and_no_rate(
 
 # REQ-001-D010, REQ-001-D131
 # REQ-004-D028
+# REQ-004-D050
 def test_a_create_returns_the_draft_with_the_rates_erpnext_set(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -336,6 +337,7 @@ def test_an_erpnext_refusal_reaches_the_agent(mcp: Session) -> None:
 # Duplicates (REQ-004-PRS-F006, REQ-001-PRS-F005)
 
 
+# REQ-004-D051
 def test_the_duplicate_check_sends_exactly_the_catalogued_call(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -349,6 +351,7 @@ def test_the_duplicate_check_sends_exactly_the_catalogued_call(
         ["customer", "=", "CUST-0001"],
         ["posting_date", "=", TODAY],
     ]
+    assert first.params["order_by"] == "name asc"
     assert second.param("filters")[2:] == [
         ["customer", "=", "CUST-0002"],
         ["posting_date", "=", "2026-11-02"],
@@ -1171,7 +1174,14 @@ def test_a_long_request_id_is_cut_in_the_log(mcp: Session, logs: Logs) -> None:
 # REQ-001-D016
 # REQ-004-D024
 def test_an_update_sends_exactly_the_catalogued_body(mcp: Session, erp: FakeErpnext) -> None:
-    row = {"item_code": "SKU-2", "qty": 4, "rate": 18, "cost_center": "Main - EX"}
+    row = {
+        "item_code": "SKU-2",
+        "qty": 4,
+        "rate": 18,
+        "uom": "Box",
+        "income_account": "4400 - Sales - EX",
+        "cost_center": "Main - EX",
+    }
     result = update(
         mcp,
         posting_date="2026-11-02",
@@ -1194,6 +1204,7 @@ def test_an_update_sends_exactly_the_catalogued_body(mcp: Session, erp: FakeErpn
     }
 
 
+# REQ-004-D048
 def test_an_update_with_a_template_sends_its_rows(mcp: Session, erp: FakeErpnext) -> None:
     update(mcp, taxes_and_charges="VAT 19% - EX")
     [put] = erp.writes(PATH)
@@ -1204,6 +1215,7 @@ def test_an_update_with_a_template_sends_its_rows(mcp: Session, erp: FakeErpnext
     }
 
 
+# REQ-004-D049
 def test_clearing_the_template_clears_its_rows(mcp: Session, erp: FakeErpnext) -> None:
     result = update(mcp, taxes_and_charges="", remarks="").data
     [put] = erp.writes(PATH)
