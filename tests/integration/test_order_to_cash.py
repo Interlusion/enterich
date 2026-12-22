@@ -78,6 +78,7 @@ def erp(erpnext: FakeErpnext) -> FakeErpnext:
 # list_customers
 
 
+# REQ-004-D001
 def test_list_customers_sends_exactly_the_catalogued_call(mcp: Session, erp: FakeErpnext) -> None:
     mcp.call("list_customers", {"search": "0001"})
     [call] = erp.received
@@ -92,6 +93,7 @@ def test_list_customers_sends_exactly_the_catalogued_call(mcp: Session, erp: Fak
     assert (call.param("limit_start"), call.param("limit_page_length")) == ("0", "21")
 
 
+# REQ-004-D002, REQ-004-D003
 def test_list_customers_returns_records_with_outside_text_apart(mcp: Session) -> None:
     result = mcp.call("list_customers").data
     assert [r["name"] for r in result["records"]] == ["CUST-0001", "CUST-0002"]
@@ -117,6 +119,7 @@ def test_customer_paging_reports_more(mcp: Session, erp: FakeErpnext) -> None:
     assert (result["count"], result["offset"], result["has_more"]) == (1, 1, True)
 
 
+# REQ-004-D003
 def test_disabled_customers_only_when_asked_for(mcp: Session) -> None:
     every = mcp.call("list_customers", {"include_disabled": True}).data["records"]
     assert [r["disabled"] for r in every if r["name"] == "CUST-OLD"] == [True]
@@ -144,6 +147,7 @@ def test_get_customer_reads_the_customer_and_its_addresses(mcp: Session, erp: Fa
     assert (second.param("limit_start"), second.param("limit_page_length")) == ("0", "101")
 
 
+# REQ-004-D004, REQ-004-D005
 def test_get_customer_returns_only_its_own_addresses(mcp: Session) -> None:
     result = mcp.call("get_customer", {"name": "CUST-0001"}).data
     assert result == {
@@ -231,6 +235,7 @@ def test_an_unknown_customer_names_the_input(mcp: Session) -> None:
 # list_sales_invoices
 
 
+# REQ-004-D006
 def test_list_sales_invoices_sends_exactly_the_catalogued_call(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -250,6 +255,7 @@ def test_list_sales_invoices_sends_exactly_the_catalogued_call(
     assert call.param("order_by") == "posting_date desc, name desc"
 
 
+# REQ-004-D009, REQ-004-D010
 @pytest.mark.parametrize(
     ("state", "filters"),
     [
@@ -280,6 +286,7 @@ def test_each_state_sends_exactly_its_filter(
 @pytest.mark.parametrize(
     ("arguments", "named"),
     [
+        # REQ-004-D009
         ({"state": "submitted"}, "state"),
         ({"state": "Draft"}, "state"),
         (
@@ -302,6 +309,7 @@ def test_invalid_invoice_filters_are_refused_before_erpnext(
     assert erp.received == []
 
 
+# REQ-004-D007
 def test_list_sales_invoices_returns_the_assigned_companys_records(mcp: Session) -> None:
     result = mcp.call("list_sales_invoices").data
     assert result["records"] == [
@@ -340,6 +348,7 @@ def test_invoice_paging_reports_more(mcp: Session, erp: FakeErpnext) -> None:
 # get_sales_invoice
 
 
+# REQ-004-D008
 def test_get_sales_invoice_returns_rows_with_outside_text_apart(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -511,6 +520,7 @@ def test_a_get_links_the_name_erpnext_answers_with(mcp: Session, erp: FakeErpnex
 # list_sales_tax_templates
 
 
+# REQ-004-D011, REQ-004-D012, REQ-004-D014
 def test_list_sales_tax_templates_sends_exactly_the_catalogued_call(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -534,6 +544,7 @@ def test_list_sales_tax_templates_sends_exactly_the_catalogued_call(
     ]
 
 
+# REQ-004-D013
 def test_disabled_templates_only_when_asked_for(mcp: Session, erp: FakeErpnext) -> None:
     records = mcp.call("list_sales_tax_templates", {"include_disabled": True}).data["records"]
     assert [r["name"] for r in records] == ["Old VAT - EX", "VAT 19% - EX"]
@@ -566,6 +577,7 @@ def report_filters(erp: FakeErpnext) -> dict[str, Any]:
     return call.param("filters")
 
 
+# REQ-004-D015, REQ-004-D016
 def test_the_report_call_carries_exactly_the_fixed_filters(mcp: Session, erp: FakeErpnext) -> None:
     mcp.call("report_accounts_receivable")
     assert report_filters(erp) == {
@@ -578,6 +590,7 @@ def test_the_report_call_carries_exactly_the_fixed_filters(mcp: Session, erp: Fa
     }
 
 
+# REQ-004-D015, REQ-004-D019
 def test_the_report_call_carries_the_given_inputs(mcp: Session, erp: FakeErpnext) -> None:
     mcp.call(
         "report_accounts_receivable",
@@ -594,6 +607,7 @@ def test_the_report_call_carries_the_given_inputs(mcp: Session, erp: FakeErpnext
     }
 
 
+# REQ-004-D017, REQ-004-D020
 def test_report_rows_are_records_without_the_total_row(mcp: Session, erp: FakeErpnext) -> None:
     erp.reports["Accounts Receivable"] = [receivable("ACC-SINV-2026-00001", 119.0)]
     result = mcp.call("report_accounts_receivable").data
@@ -630,6 +644,7 @@ def test_report_rows_are_records_without_the_total_row(mcp: Session, erp: FakeEr
     }
 
 
+# REQ-004-D018
 def test_total_outstanding_covers_every_row_as_decimals(mcp: Session, erp: FakeErpnext) -> None:
     # As floats, 0.1 + 0.2 + 0.4 is 0.7000000000000001.
     erp.reports["Accounts Receivable"] = [

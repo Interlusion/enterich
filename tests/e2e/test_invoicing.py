@@ -218,6 +218,7 @@ def test_tax_templates_of_both_sides(mcp: Session, seeded: Seed) -> None:
     assert [t["name"] for t in purchase if t["is_default"]] == ["Lieferung aus dem Inland - EX"]
 
 
+# REQ-004-D021
 def test_accounts_receivable_ages_the_open_part_by_due_date(mcp: Session, seeded: Seed) -> None:
     report = mcp.call(
         "report_accounts_receivable",
@@ -257,6 +258,7 @@ def test_accounts_receivable_as_of_today_by_default(mcp: Session, seeded: Seed) 
     assert report["total_outstanding"] == 69
 
 
+# REQ-004-D019
 def test_accounts_receivable_ages_from_a_past_as_of_date(mcp: Session, seeded: Seed) -> None:
     """REQ-004-PRS-F004: from that date, not from today. Overdue by 15 days that day; aged
     from today, at least 60 days later, the outstanding would sit in a later range."""

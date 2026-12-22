@@ -194,6 +194,7 @@ def update(mcp: Session, tool: str = "update_draft_sales_return", **arguments: A
 # create_draft_sales_return (REQ-004-PRS-F007)
 
 
+# REQ-004-D041
 def test_a_create_sends_erpnexts_return_with_the_given_items(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -285,6 +286,7 @@ def test_the_return_tools_carry_their_annotations_and_say_how_to_retry(mcp: Sess
         ("ACC-SINV-2026-00003", "a draft"),
         ("ACC-SINV-2026-00004", "cancelled"),
         ("ACC-SINV-2026-00002", f"a return itself; give the invoice it returns ({INVOICE})."),
+        # REQ-004-D044
         ("ACC-SINV-2026-00005", "POS"),
         ("ACC-SINV-2026-00006", "stock"),
         ("ACC-SINV-2026-00007", "doesn't exist"),
@@ -368,6 +370,7 @@ def test_inputs_outside_the_schema_are_refused(
 # Duplicates (REQ-004-PRS-F008)
 
 
+# REQ-004-D045
 def test_a_draft_return_against_the_invoice_is_a_duplicate(mcp: Session, erp: FakeErpnext) -> None:
     result = create(mcp, items=[{"item_code": "SKU-1", "qty": 1}])
     assert result.error
@@ -384,6 +387,7 @@ def test_a_draft_return_against_the_invoice_is_a_duplicate(mcp: Session, erp: Fa
     assert check.params["order_by"] == "name asc"
 
 
+# REQ-004-D046, REQ-004-D047
 def test_submitted_and_cancelled_returns_arent_duplicates(mcp: Session, erp: FakeErpnext) -> None:
     erp.docs["Sales Invoice"][SALES_DRAFT].update(docstatus=2, status="Cancelled")
     result = create(mcp, items=[{"item_code": "SKU-1", "qty": 1}])
@@ -627,6 +631,7 @@ def test_a_mapping_that_amends_or_submits_is_sent_as_a_new_draft(
 # update_draft_sales_return, update_draft_purchase_return
 
 
+# REQ-004-D042
 # REQ-005-D057
 @pytest.mark.parametrize("doctype", SIDES)
 def test_an_update_with_items_sends_the_rows_of_erpnexts_return(
@@ -645,6 +650,7 @@ def test_an_update_with_items_sends_the_rows_of_erpnexts_return(
     assert [(r["item_code"], r["qty"]) for r in result.data["items"]] == [("SKU-1", -2)]
 
 
+# REQ-004-D043
 # REQ-005-D058
 @pytest.mark.parametrize("doctype", SIDES)
 def test_an_update_without_items_sends_no_rows(
