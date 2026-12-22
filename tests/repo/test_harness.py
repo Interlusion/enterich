@@ -45,6 +45,63 @@ def test_the_inventory_finds_a_tests_own_and_its_sections_ids() -> None:
     assert "REQ-007-PRS-F002" in cut.section_ids
 
 
+KEYED = """# REQ-009: X
+
+#### REQ-009-PRS-F001: One
+
+**Definition of Done**:
+
+- D001 Read: a case: its result
+- D002: another case: its result
+- Verification: test.
+
+#### REQ-009-PRS-F002: Two
+
+**Definition of Done**:
+
+- D010 a third
+"""
+KEYED_TESTS = '''"""A module."""
+
+# REQ-009-D001, REQ-009-D010
+# and a second line: REQ-009-D002
+@pytest.mark.parametrize("a", [1])
+def test_a(a: int) -> None: ...
+
+
+def test_b() -> None:
+    # REQ-009-D002
+    ...
+
+
+# REQ-009-D001
+
+
+def test_c() -> None: ...
+'''
+
+
+def test_the_inventory_traces_a_case_key_to_its_requirement(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/req-009-x.md").write_text(KEYED, encoding="utf-8")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests/test_x.py").write_text(KEYED_TESTS, encoding="utf-8")
+    monkeypatch.setattr(inventory, "ROOT", tmp_path)
+    monkeypatch.setattr(inventory, "SPECS", tmp_path / "docs")
+    monkeypatch.setattr(inventory, "TESTS", tmp_path / "tests")
+    one, two = inventory.requirements()
+    assert (one.keys, two.keys) == (["REQ-009-D001", "REQ-009-D002"], ["REQ-009-D010"])
+    a, b, c = inventory.tests()
+    # A comment right above a test is the test's own
+    assert a.cases == ["REQ-009-D001", "REQ-009-D002", "REQ-009-D010"]
+    assert a.ids == ["REQ-009-PRS-F001", "REQ-009-PRS-F002"]
+    assert (b.cases, b.ids) == (["REQ-009-D002"], ["REQ-009-PRS-F001"])
+    # One that stands on its own heads a section
+    assert (c.cases, c.ids, c.section_ids) == ([], [], ["REQ-009-PRS-F001"])
+
+
 SECTIONS = [
     "# The duplicate match (REQ-007-PRS-F006,",  # 1
     "# REQ-001-PRS-F005)",  # 2

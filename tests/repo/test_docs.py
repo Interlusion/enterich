@@ -89,6 +89,68 @@ def test_requirement_ids_are_cited_by_name_never_as_a_range() -> None:
     assert ranges == []
 
 
+NEXT_KEY = re.compile(r"^\| \*\*Next case key\*\* \| D(\d{3,}) \|$", re.M)
+
+
+def keyed() -> dict[str, tuple[int, list[inventory.Requirement]]]:
+    """The specs whose cases have keys, by ID (`REQ-003`): the number of the header's next
+    key, and the product requirements. A spec without the header's row has no keys yet."""
+    found: dict[str, tuple[int, list[inventory.Requirement]]] = {}
+    for spec in sorted(SPECS.glob("req-*.md")):
+        if following := NEXT_KEY.search(spec.read_text(encoding="utf-8")):
+            prs = [r for r in inventory.requirements() if r.spec == spec.name and "-PRS-" in r.id]
+            found[spec.name[:7].upper()] = (int(following[1]), prs)
+    return found
+
+
+def case_keys() -> set[str]:
+    return {key for _, prs in keyed().values() for r in prs for key in r.keys}
+
+
+def test_each_case_of_a_keyed_spec_has_a_key_of_its_own_and_names_no_test() -> None:
+    for spec, (following, prs) in keyed().items():
+        keys = [key for r in prs for key in r.keys]
+        assert [r.id for r in prs if not r.dod] == [], f"{spec}: without a case"
+        assert [r.id for r in prs if len(r.keys) != len(r.dod)] == [], f"{spec}: without a key"
+        assert len(set(keys)) == len(keys), f"{spec}: a key given twice"
+        assert max(int(key.rpartition("D")[2]) for key in keys) < following, spec
+        named = [case for r in prs for case in r.dod if re.search(r"`(?:test_|Test)\w+`", case)]
+        assert named == [], f"{spec}: names a test"
+
+
+def test_every_case_key_cited_exists() -> None:
+    code = [p for part in ("src", "tests") for p in (ROOT / part).rglob("*.py")]
+    known = case_keys()
+    unknown = [
+        f"{path.relative_to(ROOT)}: {key}"
+        for path in [*cited_docs(), *sorted(p for p in code if p not in inventory.LEFT_OUT)]
+        for key in sorted(set(inventory.CASE.findall(path.read_text(encoding="utf-8"))))
+        # A placeholder in the rules (AGENTS.md, the specs index) until its spec has keys
+        if key not in known and key[:7] in keyed()
+    ]
+    assert unknown == []
+
+
+def test_a_test_cites_each_case() -> None:
+    """In a comment line above what it proves, except a case marked "(inspection)"."""
+    comments = "\n".join(
+        line
+        for path in (ROOT / "tests").rglob("*.py")
+        if path not in inventory.LEFT_OUT
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.lstrip().startswith("# REQ-")
+    )
+    cited = set(inventory.CASE.findall(comments))
+    uncited = [
+        f"{key}: {case}"
+        for _, prs in keyed().values()
+        for r in prs
+        for key, case in zip(r.keys, r.dod, strict=True)
+        if not case.endswith("(inspection)") and key not in cited
+    ]
+    assert uncited == []
+
+
 def variables() -> list[tuple[str, bool, str]]:
     rows = [VARIABLE_ROW.match(line) for line in GUIDE.read_text(encoding="utf-8").splitlines()]
     return [(r.group(1), r.group(2) == "yes", r.group(3).strip()) for r in rows if r]

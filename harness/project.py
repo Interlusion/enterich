@@ -64,11 +64,12 @@ def problems(values: dict[str, Any]) -> list[str]:
         for key in PATHS
         if not (isinstance(sources.get(key), str) and sources[key] and sources[key][-1] != "/")
     ]
-    try:
-        if re.compile(str(sources.get("requirement_id"))).groups:
-            found.append("sources.requirement_id: no capturing group, use (?:…)")
-    except re.error:
-        found.append("sources.requirement_id: not a regular expression")
+    for key in ("requirement_id", "case_key"):
+        try:
+            if re.compile(str(sources.get(key))).groups:
+                found.append(f"sources.{key}: no capturing group, use (?:…)")
+        except re.error:
+            found.append(f"sources.{key}: not a regular expression")
     gate = cast("dict[str, Any]", values.get("gate", {}))
     checks = cast("dict[str, Any]", gate.get("checks") or {})
     if "tests" not in checks:

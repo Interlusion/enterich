@@ -28,6 +28,7 @@ def test_the_scripts_take_the_projects_values() -> None:
     root = project.ROOT
     assert SOURCES["requirement_id"] == inventory.ID.pattern
     assert inventory.HEADING.match("#### REQ-001-PRS-F001: Title")
+    assert SOURCES["case_key"] == inventory.CASE.pattern
     assert root / SOURCES["specs"] == inventory.SPECS
     assert root / SOURCES["tests"] == inventory.TESTS
     assert tuple(SOURCES["dod_closing"]) == inventory.CLOSING
@@ -79,6 +80,7 @@ def test_the_repositorys_values_have_their_form() -> None:
         ("sources", "dod_closing", "- Verification:", "sources.dod_closing: a list"),
         ("sources", "tests", "tests/", "sources.tests: a directory without a trailing slash"),
         ("sources", "requirement_id", r"REQ-(URS|PRS)", "sources.requirement_id: no capturing"),
+        ("sources", "case_key", r"REQ-(\d+)-D\d+", "sources.case_key: no capturing"),
         ("sources", "requirement_id", "REQ-(", "sources.requirement_id: not a regular"),
         ("gate", "commit_types", ["feat", "fix", "test"], "gate.commit_types: without refactor"),
         # The check whose results the gate compares with main's

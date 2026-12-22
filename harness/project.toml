@@ -10,6 +10,9 @@ spec_glob = "req-*.md"
 # Requirement IDs in full, as the specs index writes them; a requirement's heading is
 # "#### <ID>: <title>"
 requirement_id = 'REQ-\d{3}-(?:URS|PRS)-N?F\d{3}'
+# A Definition of Done case's key as tests cite it: its spec's ID and the key the case
+# starts with in the spec ("- D001 …")
+case_key = 'REQ-\d{3}-D\d{3,}'
 # The Definition of Done's closing lines say how it is verified, not what
 dod_closing = ["- Verification:", "- Evidence:"]
 tests = "tests"

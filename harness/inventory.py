@@ -25,6 +25,9 @@ LEFT_OUT = {
     p for glob in project.strings(project.SOURCES, "tests_left_out") for p in ROOT.glob(glob)
 }
 ID = re.compile(project.SOURCES["requirement_id"])
+CASE = re.compile(project.SOURCES["case_key"])
+KEY = re.compile(r"D\d+(?=:? )")
+SPEC_ID = re.compile(r"[A-Z]+-\d+")
 HEADING = re.compile(rf"^#### ({ID.pattern}): (.+)$")
 CLOSING = project.strings(project.SOURCES, "dod_closing")
 
@@ -35,6 +38,8 @@ class Requirement:
     spec: str
     title: str
     dod: list[str] = field(default_factory=list[str])
+    # The keys of its Definition of Done's cases as tests cite them, in a spec with keys
+    keys: list[str] = field(default_factory=list[str])
     # Tests citing the ID in their own code, and those under a section or module citing it
     tests: list[str] = field(default_factory=list[str])
     tests_by_section: list[str] = field(default_factory=list[str])
@@ -43,8 +48,11 @@ class Requirement:
 @dataclass
 class Test:
     id: str
+    # Requirements the test cites itself, by their ID or by the key of one of their cases
     ids: list[str]
     section_ids: list[str]
+    # The keys of the cases it says it proves
+    cases: list[str]
 
 
 def requirements() -> list[Requirement]:
@@ -65,13 +73,24 @@ def requirements() -> list[Requirement]:
                 in_dod = True
             elif current and in_dod and line.startswith("- ") and not line.startswith(CLOSING):
                 current.dod.append(line[2:])
+                spec_id = SPEC_ID.match(current.id)
+                if (key := KEY.match(line[2:])) and spec_id:
+                    current.keys.append(f"{spec_id[0]}-{key[0]}")
             elif in_dod and line.startswith("**"):
                 in_dod = False
     return found
 
 
-def section_ids(lines: list[str], before: int) -> list[str]:
-    """The IDs of the section line `before` (1-based) is in: of every line of the nearest
+def comment_above(lines: list[str], before: int) -> str:
+    """The comment block right above line `before` (1-based), which is about that line."""
+    start = before - 1
+    while start > 0 and lines[start - 1].startswith("#"):
+        start -= 1
+    return "\n".join(lines[start : before - 1])
+
+
+def section_text(lines: list[str], before: int) -> str:
+    """The heading of the section line `before` (1-based) is in: every line of the nearest
     top-level comment block above it that stands on its own, a blank line after it. A
     comment on the line below it is about that line, no heading; a heading citing nothing
     starts a section citing nothing."""
@@ -85,18 +104,30 @@ def section_ids(lines: list[str], before: int) -> list[str]:
             start -= 1
         after = lines[at + 1] if at + 1 < len(lines) else ""
         if not after.strip():
-            return sorted({i for line in lines[start : at + 1] for i in ID.findall(line)})
+            return "\n".join(lines[start : at + 1])
         at = start - 1
-    return []
+    return ""
+
+
+def section_ids(lines: list[str], before: int) -> list[str]:
+    """The IDs its section's heading cites."""
+    return sorted(set(ID.findall(section_text(lines, before))))
 
 
 def tests() -> list[Test]:
     found: list[Test] = []
+    owner = {key: r.id for r in requirements() for key in r.keys}
+
+    def cited(text: str) -> set[str]:
+        """The requirements a text cites: a case's key stands for its requirement."""
+        keys = {owner[key] for key in CASE.findall(text) if key in owner}
+        return keys | set(ID.findall(text))
+
     for path in sorted(set(TESTS.rglob("test_*.py")) - LEFT_OUT):
         source = path.read_text(encoding="utf-8")
         tree = ast.parse(source)
         lines = source.splitlines()
-        module_ids = set(ID.findall(ast.get_docstring(tree) or ""))
+        module_ids = cited(ast.get_docstring(tree) or "")
         nodes = [n for n in tree.body if isinstance(n, ast.ClassDef)]
         functions = [n for n in tree.body if isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef)]
         for cls in nodes:
@@ -107,13 +138,14 @@ def tests() -> list[Test]:
             if not node.name.startswith("test_"):
                 continue
             start = min([node.lineno, *(d.lineno for d in node.decorator_list)])
-            own = "\n".join(lines[start - 1 : node.end_lineno])
-            section = set(section_ids(lines, start)) | module_ids
+            own = "\n".join([comment_above(lines, start), *lines[start - 1 : node.end_lineno]])
+            section = cited(section_text(lines, start)) | module_ids
             found.append(
                 Test(
                     f"{path.relative_to(ROOT)}::{node.name}",
-                    sorted(set(ID.findall(own))),
+                    sorted(cited(own)),
                     sorted(section),
+                    sorted(set(CASE.findall(own))),
                 )
             )
     return found
