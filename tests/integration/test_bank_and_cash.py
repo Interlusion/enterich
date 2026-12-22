@@ -385,11 +385,27 @@ def test_list_payment_entries_without_inputs_filters_by_company_only(
 ) -> None:
     result = mcp.call("list_payment_entries").data
     assert erp.received[0].param("filters") == [["company", "=", COMPANY]]
-    assert [r["name"] for r in result["records"]] == [PAYMENT]
-    assert result["records"][0]["outside_text"] == {
-        "party_name": "Customer CUST-0001",
-        "reference_no": "TX-4711",
-    }
+    assert result["records"] == [
+        {
+            "name": PAYMENT,
+            "payment_type": "Receive",
+            "posting_date": "2026-10-20",
+            "party_type": "Customer",
+            "party": "CUST-0001",
+            "paid_amount": 19.0,
+            "received_amount": 19.0,
+            "paid_from_account_currency": "EUR",
+            "paid_to_account_currency": "EUR",
+            "mode_of_payment": "Wire Transfer",
+            "reference_date": "2026-10-20",
+            "bank_account": MAIN,
+            "unallocated_amount": 0.0,
+            "clearance_date": None,
+            "docstatus": 1,
+            "modified": "2026-10-20 09:30:00.000000",
+            "outside_text": {"party_name": "Customer CUST-0001", "reference_no": "TX-4711"},
+        }
+    ]
 
 
 @pytest.mark.parametrize(

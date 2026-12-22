@@ -177,6 +177,7 @@ def test_a_payment_to_a_supplier_sends_pay_from_the_bank(mcp: Session, erp: Fake
     assert post.body["payment_type"] == "Pay"
     assert post.body["paid_from"] == BANK
     assert "paid_to" not in post.body
+    assert (post.body["paid_amount"], post.body["received_amount"]) == (47.6, 47.6)
     assert post.body["references"] == [
         {"reference_doctype": "Purchase Invoice", "reference_name": BILL, "allocated_amount": 47.6}
     ]
@@ -375,6 +376,16 @@ def test_a_party_without_its_accents_takes_a_payment(mcp: Session, erp: FakeErpn
     assert [r["reference_name"] for r in post.body["references"]] == [INVOICE]
 
 
+def test_an_invoice_without_its_accents_takes_a_payment(mcp: Session, erp: FakeErpnext) -> None:
+    # A naming series may hold an accent
+    erp.add("Sales Invoice", sales_invoice("GESCHÄFT-2026-1"))
+    paid = [{"reference_name": "GESCHAFT-2026-1", "allocated_amount": 119}]
+    result = create(mcp, references=paid)
+    assert not result.error, result.text
+    [post] = erp.writes(PATH)
+    assert [r["reference_name"] for r in post.body["references"]] == ["GESCHÄFT-2026-1"]
+
+
 def test_an_update_sends_the_references_stored_names(mcp: Session, erp: FakeErpnext) -> None:
     # REQ-001-PRS-F027: an update's references go out as stored, as a create's do
     references = [{"reference_name": INVOICE.lower(), "allocated_amount": 50}]
@@ -525,6 +536,23 @@ def test_a_reference_not_recorded_for_the_party_goes_through(
     assert result.data["warnings"] == []
 
 
+@pytest.mark.parametrize(
+    "other",
+    [
+        # A supplier may have a customer's name
+        {"party_type": "Supplier", "payment_type": "Pay"},
+        {"company": "Other AG"},
+    ],
+)
+def test_a_reference_of_another_party_type_or_company_goes_through(
+    mcp: Session, erp: FakeErpnext, other: dict[str, str]
+) -> None:
+    erp.add("Payment Entry", payment_entry("ACC-PAY-2026-00020", reference_no="TX-4900", **other))
+    result = create(mcp, reference_no="TX-4900")
+    assert not result.error, result.text
+    assert result.data["warnings"] == []
+
+
 def test_allow_duplicate_warns(mcp: Session, erp: FakeErpnext) -> None:
     result = create(mcp, reference_no="TX-4711", allow_duplicate=True).data
     assert result["warnings"] == [BY_REFERENCE.warning("ACC-PAY-2026-00001")]
@@ -546,6 +574,7 @@ def test_a_part_not_allocated_warns(
     assert "advance" in warning
     [comment] = erp.comments
     assert comment["reference_doctype"] == "Payment Entry"
+    assert f"{unallocated} of the paid amount" in comment["content"]
 
 
 def test_a_payment_without_references_doesnt_warn(mcp: Session) -> None:
@@ -569,6 +598,8 @@ def test_two_currencies_warn(mcp: Session, erp: FakeErpnext, party: dict[str, st
     assert "received_amount" in warning
     assert "exchange rates" in warning
     assert "sent" not in warning
+    [comment] = erp.comments
+    assert "The bank account is in USD, the party's account in EUR" in comment["content"]
 
 
 # update_draft_payment_entry
@@ -769,23 +800,28 @@ def test_an_update_refuses_what_it_doesnt_take(
 
 
 @pytest.mark.parametrize(
-    "overrides",
+    "kind",
     [
         {"payment_type": "Internal Transfer", "party_type": None, "party": None},
         {"payment_type": "Pay"},  # a refund to a customer
         {"payment_type": "Receive", "party_type": "Supplier", "party": "SUPP-0001"},
         {"payment_type": "Receive", "party_type": "Employee", "party": "E-1"},
-        {"payment_type": "Pay", "docstatus": 1},
     ],
+    ids=["internal transfer", "to a customer", "from a supplier", "from an employee"],
+)
+# The refusal comes before the draft's state and `modified` are checked
+@pytest.mark.parametrize(
+    ("docstatus", "modified"),
+    [(0, MODIFIED), (1, MODIFIED), (0, "2026-01-01 00:00:00.000000")],
+    ids=["as read", "submitted", "stale"],
 )
 def test_another_kind_of_payment_is_refused_naming_the_ones_enterich_changes(
-    mcp: Session, erp: FakeErpnext, overrides: dict[str, Any]
+    mcp: Session, erp: FakeErpnext, kind: dict[str, Any], docstatus: int, modified: str
 ) -> None:
     # REQ-001-PRS-F003: the agent can read it, so it learns why it can't change it
-    other = payment_entry("ACC-PAY-2026-00012", **{"docstatus": 0, "owner": AGENT, **overrides})
-    erp.add("Payment Entry", other)
-    # Stale as well: the refusal comes before the state and `modified` are checked.
-    result = update(mcp, "ACC-PAY-2026-00012", "2026-01-01 00:00:00.000000", reference_no="X")
+    stored = {"docstatus": docstatus, "owner": AGENT, "modified": MODIFIED, **kind}
+    erp.add("Payment Entry", payment_entry("ACC-PAY-2026-00012", **stored))
+    result = update(mcp, "ACC-PAY-2026-00012", modified, reference_no="X")
     assert result.error
     assert result.text == (
         "name: ACC-PAY-2026-00012 isn't a payment received from a customer or made to a "
@@ -794,9 +830,12 @@ def test_another_kind_of_payment_is_refused_naming_the_ones_enterich_changes(
     assert erp.writes() == []
 
 
-def test_another_companys_payment_entry_answers_as_unknown(mcp: Session, erp: FakeErpnext) -> None:
-    other = payment_entry("ACC-PAY-2026-00012", docstatus=0, owner=AGENT, company="Other AG")
-    erp.add("Payment Entry", other)
+@pytest.mark.parametrize("payment_type", ["Receive", "Pay"])  # one Enterich changes, one not
+def test_another_companys_payment_entry_answers_as_unknown(
+    mcp: Session, erp: FakeErpnext, payment_type: str
+) -> None:
+    stored = {"docstatus": 0, "owner": AGENT, "payment_type": payment_type}
+    erp.add("Payment Entry", payment_entry("ACC-PAY-2026-00012", company="Other AG", **stored))
     result = update(mcp, "ACC-PAY-2026-00012", "2026-01-01 00:00:00.000000", reference_no="X")
     unknown = update(mcp, "ACC-PAY-2026-09999", reference_no="X")
     assert result.error
@@ -847,6 +886,22 @@ def test_an_update_to_a_recorded_bank_reference_warns(mcp: Session, erp: FakeErp
     ]
     [comment] = erp.comments
     assert comment["reference_name"] == DRAFT
+    assert "ACC-PAY-2026-00001" in comment["content"]
+
+
+def test_an_update_to_a_drafts_bank_reference_warns(mcp: Session, erp: FakeErpnext) -> None:
+    other = payment_entry("ACC-PAY-2026-00011", reference_no="TX-4801", docstatus=0)
+    erp.add("Payment Entry", other)
+    result = update(mcp, reference_no="TX-4801").data
+    assert result["warnings"] == [BY_REFERENCE.warning("ACC-PAY-2026-00011")]
+    [comment] = erp.comments
+    assert comment["reference_name"] == DRAFT
+    assert "ACC-PAY-2026-00011" in comment["content"]
+
+
+def test_an_update_to_a_cancelled_payments_reference_doesnt_warn(mcp: Session) -> None:
+    result = update(mcp, reference_no="TX-4712").data
+    assert result["warnings"] == []
 
 
 def test_the_drafts_own_reference_doesnt_warn(mcp: Session) -> None:
@@ -854,10 +909,12 @@ def test_the_drafts_own_reference_doesnt_warn(mcp: Session) -> None:
     assert result["warnings"] == []
 
 
-def test_an_update_warns_of_a_part_not_allocated(mcp: Session) -> None:
+def test_an_update_warns_of_a_part_not_allocated(mcp: Session, erp: FakeErpnext) -> None:
     result = update(mcp, paid_amount=100).data  # 80 allocated
     [warning] = result["warnings"]
-    assert "20" in warning
+    assert warning.startswith("20 of the paid amount")
+    [comment] = erp.comments
+    assert (comment["reference_name"], "20 of the paid" in comment["content"]) == (DRAFT, True)
 
 
 def test_an_update_of_a_large_draft_cuts_its_references(mcp: Session, erp: FakeErpnext) -> None:
@@ -875,6 +932,8 @@ def test_an_update_warns_of_two_currencies(mcp: Session, erp: FakeErpnext) -> No
     result = update(mcp, reference_no="TX-4801").data
     [warning] = result["warnings"]
     assert "The bank account is in USD, the party's account in EUR" in warning
+    [comment] = erp.comments
+    assert "The bank account is in USD, the party's account in EUR" in comment["content"]
 
 
 # Drafts per hour (REQ-001-PRS-F019)
