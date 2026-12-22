@@ -38,6 +38,7 @@ def main() -> None:
         create_app(settings),
         host=settings.host,
         port=settings.port,
+        workers=1,  # unset, uvicorn takes it from WEB_CONCURRENCY and refuses more than one
         log_config=None,
         access_log=False,
         proxy_headers=False,
