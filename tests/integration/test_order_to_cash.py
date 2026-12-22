@@ -212,6 +212,15 @@ def test_addresses_follow_the_limit_of_every_table(
     assert result["truncated"] == ["addresses"]
 
 
+def test_addresses_without_their_fields_are_refused(mcp: Session, erp: FakeErpnext) -> None:
+    # REQ-001-PRS-F018: with select only, ERPNext lists an address without its lines
+    erp.select_only.add("Address")
+    result = mcp.call("get_customer", {"name": "CUST-0001"})
+    assert result.error
+    assert "read on Address" in result.text
+    assert "address_line1" in result.text
+
+
 def test_get_customer_uses_the_name_erpnext_answers_with(mcp: Session, erp: FakeErpnext) -> None:
     """REQ-004-PRS-F001: addresses and link follow the stored name, not the input."""
     # ERPNext finds names case-insensitively; the stored name is "CUST-0001".
@@ -460,6 +469,20 @@ def test_a_tax_summary_is_in_the_invoices_currency(
         (19, 200, 38),
         (7, 99.99, 7),
     ]
+
+
+def test_a_tax_summary_is_after_a_discount_where_the_row_is_before_it(
+    mcp: Session, erp: FakeErpnext
+) -> None:
+    """REQ-001-PRS-F022: 10 % off the grand total; ERPNext's tax per item is after it."""
+    invoice = sales_invoice("ACC-SINV-2026-00504")
+    item, tax = invoice["items"][0]["name"], {**invoice["taxes"][0], "tax_amount": 38.0}
+    detail = {"item_row": item, "tax_row": tax["name"], "rate": 19.0}
+    details = [{**detail, "amount": 34.2, "taxable_amount": 180.0}]
+    erp.add("Sales Invoice", {**invoice, "taxes": [tax], "item_wise_tax_details": details})
+    result = mcp.call("get_sales_invoice", {"name": "ACC-SINV-2026-00504"}).data
+    assert [t["tax_amount"] for t in result["taxes"]] == [38]
+    assert [(e["taxable_amount"], e["tax_amount"]) for e in result["tax_summary"]] == [(180, 34.2)]
 
 
 def test_a_tax_detail_of_no_tax_row_is_skipped(mcp: Session, erp: FakeErpnext) -> None:

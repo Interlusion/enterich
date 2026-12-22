@@ -31,6 +31,16 @@ SUPPLIER_FIELDS = [
     "default_currency",
     "disabled",
 ]
+ADDRESS_FIELDS = [
+    "name",
+    "address_type",
+    "is_primary_address",
+    "address_line1",
+    "address_line2",
+    "city",
+    "pincode",
+    "country",
+]
 INVOICE_FIELDS = [
     "name",
     "supplier",
@@ -114,6 +124,8 @@ def test_get_supplier_returns_only_its_own_addresses(mcp: Session, erp: FakeErpn
         ["Dynamic Link", "link_doctype", "=", "Supplier"],
         ["Dynamic Link", "link_name", "=", "SUPP-0001"],
     ]
+    assert second.param("fields") == ADDRESS_FIELDS
+    assert second.param("order_by") == "name asc"
     assert result == {
         "name": "SUPP-0001",
         "supplier_type": "Company",
@@ -207,16 +219,27 @@ def test_list_purchase_invoices_returns_the_supplier_invoice_number_as_outside_t
     ]
 
 
+OPEN = [["docstatus", "=", 1], ["is_return", "=", 0], ["outstanding_amount", ">", 0]]
+
+
 # REQ-005-D009
-@pytest.mark.parametrize("state", ["draft", "unpaid", "overdue", "paid", "return", "cancelled"])
+@pytest.mark.parametrize(
+    ("state", "filters"),
+    [
+        ("draft", [["docstatus", "=", 0]]),
+        ("cancelled", [["docstatus", "=", 2]]),
+        ("unpaid", OPEN),
+        ("overdue", [*OPEN, ["due_date", "<", TODAY]]),
+        ("paid", [["docstatus", "=", 1], ["is_return", "=", 0], ["outstanding_amount", "<=", 0]]),
+        ("return", [["docstatus", "=", 1], ["is_return", "=", 1]]),
+    ],
+)
 def test_list_purchase_invoices_takes_each_state(
-    mcp: Session, erp: FakeErpnext, state: str
+    mcp: Session, erp: FakeErpnext, state: str, filters: list[list[Any]]
 ) -> None:
     result = mcp.call("list_purchase_invoices", {"state": state})
     assert not result.error, result.text
-    company, *filters = erp.received[0].param("filters")
-    assert company == ["company", "=", COMPANY]
-    assert filters != []
+    assert erp.received[0].param("filters") == [["company", "=", COMPANY], *filters]
 
 
 REVERSE_CHARGE = [
@@ -430,6 +453,7 @@ def test_the_payables_call_carries_exactly_the_fixed_filters(
     mcp.call("report_accounts_payable", {"supplier": "SUPP-0001"})
     [call] = erp.received
     assert call.params["report_name"] == "Accounts Payable"
+    assert call.params["are_default_filters"] == "false"
     assert call.param("filters") == {
         "company": COMPANY,
         "report_date": TODAY,

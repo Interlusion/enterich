@@ -600,10 +600,13 @@ def test_another_voucher_type_is_refused_naming_the_one_enterich_changes(
 
 # REQ-006-D063
 @pytest.mark.parametrize("docstatus", [0, 1])
+@pytest.mark.parametrize("voucher_type", ["Journal Entry", "Bank Entry"])
 def test_another_companys_journal_entry_answers_as_unknown(
-    mcp: Session, erp: FakeErpnext, docstatus: int
+    mcp: Session, erp: FakeErpnext, docstatus: int, voucher_type: str
 ) -> None:
-    other = journal_entry("ACC-JV-2026-00012", docstatus=docstatus, company="Other AG")
+    other = journal_entry(
+        "ACC-JV-2026-00012", docstatus=docstatus, company="Other AG", voucher_type=voucher_type
+    )
     erp.add("Journal Entry", other)
     result = update(mcp, "ACC-JV-2026-00012", "2026-01-01 00:00:00.000000", user_remark="X")
     unknown = update(mcp, "ACC-JV-2026-09999", user_remark="X")

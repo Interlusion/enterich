@@ -163,6 +163,8 @@ def test_the_template_rows_come_from_the_purchase_template(mcp: Session, erp: Fa
         "master_doctype": "Purchase Taxes and Charges Template",
         "master_name": "Input VAT 19% - EX",
     }
+    [post] = erp.writes(PATH)
+    assert post.body["taxes"] == VAT_ROWS
 
 
 def test_a_reverse_charge_draft_shows_its_deduct_row_and_doesnt_warn(
@@ -228,6 +230,42 @@ def test_a_purchase_template_takes_the_place_of_item_tax_rows(
     result = create(mcp, taxes_and_charges="Input VAT 19% - EX").data
     assert [t["account_head"] for t in result["taxes"]] == ["1576 - Input VAT 19% - EX"]
     assert result["warnings"] == []
+
+
+def test_a_tax_rules_purchase_template_without_its_rows_warns(
+    mcp: Session, erp: FakeErpnext
+) -> None:
+    erp.tax_rules["SUPP-0001"] = "Input VAT 19% - EX"
+    assert create(mcp).data["warnings"] == [
+        "ERPNext set the tax template Input VAT 19% - EX on the draft without its tax rows, as "
+        "it does for a matching Tax Rule; give `taxes_and_charges` Input VAT 19% - EX to add "
+        "them, or another template."
+    ]
+
+
+@pytest.mark.parametrize("write", ["create", "update"])
+def test_a_template_of_another_company_answers_as_unknown(
+    mcp: Session, erp: FakeErpnext, write: str
+) -> None:
+    other = purchase_tax_template("Input VAT 19% - OT", company="Other AG")
+    erp.add("Purchase Taxes and Charges Template", other)
+    call = create if write == "create" else update
+    result = call(mcp, taxes_and_charges="Input VAT 19% - OT")
+    unknown = call(mcp, taxes_and_charges="Input VAT 19% - XX")
+    assert result.error
+    assert result.text.startswith("taxes_and_charges:")
+    assert result.text.replace("- OT", "") == unknown.text.replace("- XX", "")
+    assert erp.writes() == []
+
+
+def test_another_companys_draft_answers_as_unknown(mcp: Session, erp: FakeErpnext) -> None:
+    erp.docs["Purchase Invoice"][DRAFT]["company"] = "Other AG"
+    result = update(mcp, remarks="Changed")
+    unknown = update(mcp, "ACC-PINV-2026-09999", remarks="Changed")
+    assert result.error
+    assert result.text.startswith("name: ")
+    assert result.text.replace("00010", "") == unknown.text.replace("09999", "")
+    assert erp.writes() == []
 
 
 def test_a_sales_template_answers_as_unknown(mcp: Session, erp: FakeErpnext) -> None:
