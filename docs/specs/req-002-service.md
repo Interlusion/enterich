@@ -232,7 +232,7 @@ Out of scope: as [REQ-001's Intended Use](req-001-core.md#intended-use) says, is
 
 **Description**:
 
-- **Source**: Enterich SHALL take its whole configuration from environment variables whose names begin with `ENTERICH_`.
+- **Source**: Enterich SHALL take its whole configuration from environment variables whose names begin with `ENTERICH_`; the HTTP server's own variables, such as `WEB_CONCURRENCY`, change nothing.
 - **Start**: Enterich SHALL validate its whole configuration at start, and refuse to start with a message naming each missing or invalid variable, without printing the value of a secret. It doesn't check the listen address (`ENTERICH_HOST`): one the server can't bind to stops Enterich after the `start` line, with the server's own message.
 - **URLs**: Enterich SHALL accept:
   - the resource, issuer and JWKS URLs only with `https` (plain `http` only for a loopback host);
@@ -281,6 +281,7 @@ Out of scope: as [REQ-001's Intended Use](req-001-core.md#intended-use) says, is
 - D195 Start, URLs: A resource URL whose path has a percent-encoded, an empty or a dot segment stops Enterich.
 - D196 Start, URLs: Each URL with user information stops Enterich.
 - D197 Start, URLs: An issuer, JWKS, ERPNext or public ERPNext URL with a query or a fragment stops Enterich.
+- D199 Source: With `WEB_CONCURRENCY` 2 in the environment, Enterich starts as without it.
 - Verification: test and inspection.
 
 #### REQ-002-PRS-NF006: One ERPNext credential

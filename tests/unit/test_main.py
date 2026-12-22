@@ -5,6 +5,7 @@ import logging
 from importlib.metadata import version
 
 import pytest
+import uvicorn
 
 from enterich import __main__, log, tools
 from tests.fakes.settings import API_KEY, API_SECRET, ENV
@@ -65,6 +66,28 @@ def test_start_logs_the_settings_and_runs_uvicorn(
     assert ran["access_log"] is False
     assert ran["proxy_headers"] is False
     assert ran["server_header"] is False
+
+
+# REQ-002-D199
+def test_the_http_servers_own_variables_change_nothing(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Without a number of workers, uvicorn takes it from WEB_CONCURRENCY, which hosting
+    platforms set, and exits for more than one."""
+    for name, value in ENV.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv("WEB_CONCURRENCY", "2")
+    served: list[int] = []
+
+    def serve(self: uvicorn.Server) -> None:
+        self.started = True
+        served.append(self.config.workers)
+
+    monkeypatch.setattr(uvicorn.Server, "run", serve)
+    __main__.main()
+    assert served == [1]
+    lines = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [line["event"] for line in lines] == ["start"]
 
 
 # REQ-002-D091, REQ-002-D093
