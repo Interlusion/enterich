@@ -61,7 +61,11 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
+- `list_bank_accounts` sends ERPNext exactly the catalogued fields, filters and order.
+- `list_bank_accounts` returns each record with exactly the catalogued fields.
 - A party's bank account of the same company isn't returned.
+- Another company's own bank account isn't returned.
+- A disabled bank account is returned only with `include_disabled`.
 - Verification: test.
 - Evidence: Enterich's test suite.
 
@@ -73,12 +77,15 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
+- `list_bank_transactions` sends ERPNext exactly the catalogued fields and order, and a filter for each input given.
+- `list_bank_transactions` returns each record with exactly the catalogued fields.
 - Each `state` sends exactly its ERPNext filter.
 - Without `state`, only unreconciled transactions are returned (this spec's default, see REQ-001's States).
 - A pending transaction is returned for `pending`.
 - A pending transaction is returned for `all`.
 - A pending transaction is never returned for `unreconciled`.
 - A pending transaction is never returned for `reconciled`.
+- `get_bank_transaction` returns exactly the catalogued fields, with the transaction's allocations.
 - Verification: test.
 - Evidence: Enterich's test suite.
 
@@ -90,10 +97,15 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
+- `list_payment_entries` sends ERPNext exactly the catalogued fields and order.
+- `list_payment_entries` returns each record with exactly the catalogued fields.
 - `payment_type` sends exactly its ERPNext filter.
 - `party_type` sends exactly its ERPNext filter.
 - `state` sends exactly its ERPNext filter.
-- `party` requires `party_type`.
+- `party` sends exactly its ERPNext filter.
+- `from_date` and `to_date` send exactly their ERPNext filters.
+- A `party` without `party_type` is refused naming both, without a call to ERPNext.
+- `get_payment_entry` returns exactly the catalogued fields, with the payment's references.
 - Verification: test.
 - Evidence: Enterich's test suite.
 
@@ -116,25 +128,30 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 - Party type: A create for a customer sends its references as Sales Invoice.
 - Party type: A create for a supplier sends `payment_type` Pay.
 - Bank account: A create for a supplier sends the bank account's ledger account as `paid_from`.
+- Offer: A create for a supplier sends `received_amount` equal to `paid_amount`.
 - Party type: A create for a supplier sends its references as Purchase Invoice.
 - Offer: A create without `posting_date` sends today in the configured time zone.
 - Offer: A create without `reference_date` sends the posting date as `reference_date`.
-- Bank account: A bank account of another company is refused naming `bank_account`, without a write.
-- Bank account: A party's bank account is refused naming `bank_account`, without a write.
-- Bank account: A disabled bank account is refused naming `bank_account`, without a write.
+- Bank account: A create giving a bank account of another company is refused naming `bank_account`, without a write.
+- Bank account: An update giving a bank account of another company is refused naming `bank_account`, without a write.
+- Bank account: A create giving a party's bank account is refused naming `bank_account`, without a write.
+- Bank account: An update giving a party's bank account is refused naming `bank_account`, without a write.
+- Bank account: A create giving a disabled bank account is refused naming `bank_account`, without a write.
+- Bank account: An update giving a disabled bank account is refused naming `bank_account`, without a write.
 - Refused update: An update of an internal transfer is refused naming `name` and the payments Enterich changes, without a write.
 - Refused update: An update of a submitted internal transfer is refused naming `name` and the payments Enterich changes, without a write.
 - Refused update: An update of an internal transfer with a stale `modified` is refused naming `name` and the payments Enterich changes, without a write.
 - Refused update: An update of a payment made to a customer is refused naming `name` and the payments Enterich changes, without a write.
 - Refused update: An update of a submitted payment made to a customer is refused naming `name` and the payments Enterich changes, without a write.
 - Refused update: An update of a payment made to a customer with a stale `modified` is refused naming `name` and the payments Enterich changes, without a write.
-- Offer: An update of another company's payment entry answers as for a name that doesn't exist (REQ-001-PRS-F009), without a write.
+- Refused update: An update of a payment received from a supplier is refused naming `name` and the payments Enterich changes, without a write.
+- Refused update: An update of another company's payment entry answers as for a name that doesn't exist (REQ-001-PRS-F009), whatever its kind, without a write.
 - Bank account: An update giving `bank_account` sends its ledger account in the field of the draft's payment type, with that side's account currency and type empty.
 - Offer: An update giving `paid_amount` sends it as `received_amount` too.
-- Offer: An update giving `references` sends the party side's account, its currency and its type empty.
+- Offer: An update giving `references` sends the party side's account, its currency and its type, all three empty.
 - Offer: An update giving `references` as an empty list leaves the draft without references.
 - Offer: At a company that books advances in a separate party account, a draft created without references gets the advance account.
-- Offer: At a company that books advances in a separate party account, an update giving references to invoices gets the party's receivable or payable account.
+- Offer: At a company that books advances in a separate party account, an update of a draft created without references, giving references to invoices, gets the party's receivable or payable account.
 - Verification: test.
 - Evidence: Enterich's test suite; the end-to-end test against a real ERPNext v16 site.
 
@@ -148,6 +165,8 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 The rules on single references apply to the given references; ERPNext checks the saved ones itself.
 
+**Names**: Enterich SHALL compare the invoices in `references` with each other and with the stored ones, and their party with the draft's, as REQ-001-PRS-F027 says, and SHALL send each reference with the invoice's stored name.
+
 **Related URS**: REQ-007-URS-F002, REQ-001-URS-F006
 
 **Definition of Done**:
@@ -157,19 +176,20 @@ The rules on single references apply to the given references; ERPNext checks the
 - Invoice: A reference to a paid invoice is refused naming `references` and the invoice, without a write.
 - Invoice: A reference to a return invoice is refused naming `references` and the invoice, without a write.
 - Invoice: A reference to a purchase invoice on hold is refused naming `references` and the invoice, without a write.
-- Invoice: A reference to another party's invoice is refused naming `references` and the invoice, without a write.
+- Invoice: A create giving a reference to another party's invoice is refused naming `references` and the invoice, without a write.
+- Invoice: An update giving a reference to an invoice of a party other than the draft's is refused naming `references` and the invoice, without a write.
 - Invoice: A reference to an invoice that doesn't exist for the assigned company is refused naming `references` and the invoice, without a write.
 - Invoice: An invoice given twice is refused naming `references` and the invoice, without a write.
-- Invoice: An invoice in `references` given in another letter case is taken as the stored one (REQ-001-PRS-F027).
-- Invoice: An invoice in `references` given without its accents is taken as the stored one (REQ-001-PRS-F027).
-- Invoice: A `party` given in another letter case is taken as the stored one (REQ-001-PRS-F027).
-- Invoice: A `party` given without its accents is taken as the stored one (REQ-001-PRS-F027).
-- Invoice: With an invoice in `references` given in another letter case, the reference is sent with the invoice's stored name (REQ-001-PRS-F027).
-- Invoice: With an invoice in `references` given without its accents, the reference is sent with the invoice's stored name (REQ-001-PRS-F027).
-- Invoice: One invoice given twice, in two letter cases, is refused as given twice (REQ-001-PRS-F027).
-- Allocated amount: An `allocated_amount` above the invoice's outstanding amount is refused naming the invoice and its outstanding amount.
-- Allocations together: Allocations above `paid_amount` are refused naming both sums.
-- Allocations together: An update lowering `paid_amount` below the draft's saved allocations is refused naming both sums.
+- Names: A `party` given in another letter case is taken as the stored one: its invoice in `references` goes through.
+- Names: A `party` given without its accents is taken as the stored one: its invoice in `references` goes through.
+- Names: An invoice in `references` given in another letter case is taken as the stored one, and the reference is sent with the invoice's stored name.
+- Names: An invoice in `references` given without its accents is taken as the stored one, and the reference is sent with the invoice's stored name.
+- Names: One invoice given twice, in two letter cases, is refused as given twice.
+- Allocated amount: An `allocated_amount` above the invoice's outstanding amount is refused naming `references`, the invoice and its outstanding amount, without a write.
+- Allocations together: A create whose allocations are above its `paid_amount` is refused naming `references` and both sums, without a write.
+- Allocations together: An update giving `references` but no `paid_amount`, with allocations above the draft's paid amount, is refused naming `references` and both sums, without a write.
+- Allocations together: An update lowering `paid_amount` below the draft's saved allocations, without `references`, is refused naming `paid_amount` and both sums, without a write.
+- Allocations together: An update lowering `paid_amount` below the draft's saved allocations goes through with `references` whose allocations are within it.
 - Verification: test.
 - Evidence: Enterich's test suite.
 
@@ -186,9 +206,14 @@ The rules on single references apply to the given references; ERPNext checks the
 
 - Create: A create matching a draft payment entry is refused naming it.
 - Create: A create matching a submitted payment entry is refused naming it.
-- Create: A cancelled payment entry with the same party type, party and `reference_no` doesn't count as a match.
+- Create: A create goes through where the only payment entry with the same party type, party and `reference_no` is a cancelled one.
 - Create: A create with the same `reference_no` for another party goes through.
-- Update: An update to the `reference_no` of another payment entry of the party saves, with a warning naming it.
+- Create: A create goes through where the payment entry with the same `reference_no` is of a party of the same name but another party type.
+- Create: A create goes through where the payment entry with the same party type, party and `reference_no` is another company's.
+- Update: An update to the `reference_no` of another draft payment entry of the party saves, with a warning naming it, added to the draft.
+- Update: An update to the `reference_no` of a submitted payment entry of the party saves, with a warning naming it, added to the draft.
+- Update: An update to the `reference_no` of a cancelled payment entry of the party saves without such a warning.
+- Update: An update giving the draft's own `reference_no` saves without such a warning.
 - Verification: test.
 - Evidence: Enterich's test suite.
 
@@ -203,10 +228,12 @@ The rules on single references apply to the given references; ERPNext checks the
 
 **Definition of Done**:
 
-- Advance: A payment of 30 with 20 allocated returns a warning naming 10.
+- Advance: A create of 30 with 20 allocated returns a warning naming 10, added to the draft.
+- Advance: An update raising the paid amount to 100, with 80 allocated, returns a warning naming 20, added to the draft.
 - Advance: A payment fully allocated returns no such warning.
 - Advance: A payment without references returns no such warning.
-- Different currencies: A draft saved with `paid_from_account_currency` other than `paid_to_account_currency` returns a warning naming both currencies.
+- Different currencies: A create saved with `paid_from_account_currency` other than `paid_to_account_currency` returns a warning naming the bank's currency and the party's, for a payment received and for one made, added to the draft.
+- Different currencies: An update of such a draft returns the warning too, added to the draft.
 - Verification: test.
 - Evidence: Enterich's test suite.
 
