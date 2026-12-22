@@ -59,6 +59,10 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
+- `list_customers` sends ERPNext exactly the catalogued fields, filters and order.
+- `list_customers` returns each record with exactly the catalogued fields.
+- A disabled customer is returned only with `include_disabled`.
+- `get_customer` returns exactly the catalogued fields, with the customer's addresses.
 - `get_customer` returns the addresses linked to the customer, and no other party's addresses.
 - Verification: test.
 - Evidence: Enterich's test suite.
@@ -71,6 +75,9 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
+- `list_sales_invoices` sends ERPNext exactly the catalogued fields and order, and a filter for each input given.
+- `list_sales_invoices` returns each record with exactly the catalogued fields.
+- `get_sales_invoice` returns exactly the catalogued fields, with the invoice's rows, taxes and tax summary.
 - `state` accepts exactly draft, unpaid, overdue, paid, return and cancelled.
 - `overdue` uses today in the configured time zone.
 - Verification: test.
@@ -84,6 +91,9 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
+- `list_sales_tax_templates` sends ERPNext exactly the catalogued fields, filters and order.
+- `list_sales_tax_templates` returns each record with exactly the catalogued fields.
+- A disabled template is returned only with `include_disabled`.
 - Only sales templates are returned, never purchase templates.
 - Verification: test.
 - Evidence: Enterich's test suite.
@@ -96,9 +106,11 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
-- The report call carries exactly the fixed filters of the ERPNext calls table.
+- The report call carries exactly the fixed filters of the ERPNext calls table, and those of the inputs given.
+- Without `as_of_date`, the report is as of today in the configured time zone.
+- Each row is returned with exactly the catalogued fields.
 - `total_outstanding` equals the sum over all rows when `limit` returns fewer.
-- An `as_of_date` in the past ages the rows from that date, not from today.
+- An `as_of_date` in the past is the date of the report, from which ERPNext ages the rows.
 - ERPNext's total row is not among the rows.
 - Report filters and columns match ERPNext v16.
 - Verification: test and inspection.
@@ -115,8 +127,12 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
+- Posting date: A create with every input given sends exactly the catalogued body, `set_posting_time` 1 included.
+- Posting date: A create with only the required inputs sends them and no `posting_date` or `set_posting_time`.
+- Posting date: An update with every input but `taxes_and_charges` given sends exactly the catalogued body, `set_posting_time` 1 included.
 - Posting date: An update that sets `posting_date` on a draft created without one keeps it.
-- Rate: A row given without `rate` is sent without one.
+- Rate: A create sends a row given without `rate` without one.
+- Rate: An update sends a row given without `rate` without one.
 - Rate: With a row given without `rate`, the result shows the rate ERPNext set.
 - Verification: test.
 - Evidence: Enterich's test suite.
@@ -136,6 +152,10 @@ Submitted invoices aren't matched: the duplicate this catches is a create repeat
 **Definition of Done**:
 
 - A create matching an existing draft is refused naming it.
+- A create whose rows are an existing draft's in another order is refused naming it.
+- A create goes through where the only invoice with the same customer, date and items is a submitted one.
+- A create goes through where the draft with the same customer, date and items is another company's.
+- A create that differs from an existing draft in the customer goes through.
 - A create that differs from an existing draft in a quantity goes through.
 - A create that differs from an existing draft in an item goes through.
 - A create that differs from an existing draft in the date goes through.
@@ -154,6 +174,9 @@ Submitted invoices aren't matched: the duplicate this catches is a create repeat
 
 **Definition of Done**:
 
+- A create with every input given sends exactly the catalogued body.
+- An update giving `items` sends exactly those rows of ERPNext's return and `modified`.
+- An update giving `posting_date` and `remarks` sends them, `set_posting_time` 1 and `modified`, and no rows.
 - A return against a POS invoice is refused naming `return_against`, without a write.
 - Verification: test.
 - Evidence: Enterich's test suite; the end-to-end test against a real ERPNext v16 site.
@@ -167,8 +190,8 @@ Submitted invoices aren't matched: the duplicate this catches is a create repeat
 **Definition of Done**:
 
 - A create against an invoice with a draft return is refused naming it.
-- For a create against an invoice, a submitted return against it doesn't count.
-- For a create against an invoice, a cancelled return against it doesn't count.
+- A create against an invoice whose only return is a submitted one, with items left to return, goes through.
+- A create against an invoice whose only other return is a cancelled one goes through.
 - Verification: test.
 - Evidence: Enterich's test suite.
 
