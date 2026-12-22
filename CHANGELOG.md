@@ -4,6 +4,10 @@ All notable changes to Enterich are recorded here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+### Changed
+
+- An `ENTERICH_HOST` that can't be resolved, such as `127.0.0.l` with an l for the last 1, stops Enterich with a problem naming `ENTERICH_HOST`. Before, Enterich logged its `start` line and then exited with the server's message, which didn't name the variable (REQ-002-PRS-NF005).
+
 ### Fixed
 
 - Enterich starts on a platform that sets `WEB_CONCURRENCY` above 1. Before, it exited right after its `start` line (REQ-002-PRS-NF005).

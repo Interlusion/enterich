@@ -5,6 +5,7 @@ rule, never with the value of a secret.
 """
 
 import re
+import socket
 from collections.abc import Collection, Mapping
 from ipaddress import ip_address
 from typing import Literal, get_args
@@ -128,7 +129,7 @@ def load(env: Mapping[str, str], operations: Collection[str]) -> Settings:
         "company": reader.text("COMPANY"),
         "tools": reader.tools(operations),
         "timezone": reader.timezone(),
-        "host": reader.optional("HOST", "0.0.0.0"),  # noqa: S104 - a container listens on all addresses
+        "host": reader.address("HOST", "0.0.0.0"),  # noqa: S104 - a container listens on all addresses
         "port": reader.integer("PORT", "8000", 1, 65535),
         "log_level": reader.log_level(),
         "max_drafts_per_hour": reader.limit("MAX_DRAFTS_PER_HOUR", 1, MAX_DRAFTS_PER_HOUR),
@@ -188,6 +189,16 @@ class _Reader:
             or not _valid_host(parsed.hostname)
         ):
             self.fail(name, "must be a host name or IP address, optionally with a port")
+        return value
+
+    def address(self, name: str, default: str) -> str:
+        """A listen address: looked up as the server does, since a slip such as `127.0.0.l`
+        is a host name by its form. Empty stands for every address, as for the server."""
+        value = self.optional(name, default)
+        try:
+            socket.getaddrinfo(value or None, 0, type=socket.SOCK_STREAM, flags=socket.AI_PASSIVE)
+        except OSError, UnicodeError:  # UnicodeError: no host name by its form
+            self.fail(name, "must be an IP address or a host name that can be resolved")
         return value
 
     def integer(self, name: str, default: str, low: int, high: int) -> int:
