@@ -199,7 +199,8 @@ def test_a_create_sends_erpnexts_return_with_the_given_items(
 ) -> None:
     erp.docs["Sales Invoice"].pop(SALES_DRAFT)
     mapped = erp.mapped_return("Sales Invoice", INVOICE)
-    result = create(mcp, items=[{"item_code": "SKU-1", "qty": 3}], posting_date="2026-10-27")
+    items = [{"item_code": "SKU-1", "qty": 3}]
+    result = create(mcp, items=items, posting_date="2026-10-27", remarks="Damaged")
     assert not result.error, result.text
     [post] = erp.writes(SALES)
     assert post.body == {
@@ -208,6 +209,7 @@ def test_a_create_sends_erpnexts_return_with_the_given_items(
         "items": lines(mapped, (0, 2), (2, 1)),
         "posting_date": "2026-10-27",
         "set_posting_time": 1,
+        "remarks": "Damaged",
         "company": COMPANY,
         "docstatus": 0,
     }

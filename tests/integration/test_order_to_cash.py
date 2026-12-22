@@ -304,12 +304,25 @@ def test_invalid_invoice_filters_are_refused_before_erpnext(
 
 def test_list_sales_invoices_returns_the_assigned_companys_records(mcp: Session) -> None:
     result = mcp.call("list_sales_invoices").data
-    assert [r["name"] for r in result["records"]] == ["ACC-SINV-2026-00001"]
-    record = result["records"][0]
-    assert record["is_return"] is False
-    assert record["docstatus"] == 1
-    assert record["outside_text"] == {"customer_name": "Customer CUST-0001"}
-    assert "customer_name" not in record
+    assert result["records"] == [
+        {
+            "name": "ACC-SINV-2026-00001",
+            "customer": "CUST-0001",
+            "posting_date": "2026-10-01",
+            "due_date": "2026-10-31",
+            "currency": "EUR",
+            "net_total": 100.0,
+            "grand_total": 119.0,
+            "outstanding_amount": 119.0,
+            "status": "Unpaid",
+            "docstatus": 1,
+            "is_return": False,
+            "owner": AGENT,
+            "modified": "2026-10-01 09:00:00.000000",
+            "outside_text": {"customer_name": "Customer CUST-0001"},
+        }
+    ]
+    assert result["records"][0]["is_return"] is False
 
 
 def test_invoice_paging_reports_more(mcp: Session, erp: FakeErpnext) -> None:

@@ -372,6 +372,17 @@ def test_a_create_differing_in_its_match_goes_through_without_warning(
     assert len(erp.writes(PATH)) == 2
 
 
+@pytest.mark.parametrize("other", [{"docstatus": 1, "status": "Unpaid"}, {"company": "Other AG"}])
+def test_a_submitted_invoice_or_another_companys_draft_isnt_a_duplicate(
+    mcp: Session, erp: FakeErpnext, other: dict[str, Any]
+) -> None:
+    first = create(mcp).data
+    erp.docs["Sales Invoice"][first["name"]].update(other)
+    result = create(mcp)
+    assert not result.error, result.text
+    assert result.data["warnings"] == []
+
+
 def test_a_row_given_twice_counts_twice(mcp: Session, erp: FakeErpnext) -> None:
     row = {"item_code": "SKU-1", "qty": 1}
     first = create(mcp, items=[row, row]).data
