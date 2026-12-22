@@ -71,7 +71,8 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
-- `state` accepts exactly draft, unpaid, overdue, paid, return and cancelled; `overdue` uses today in the configured time zone.
+- `state` accepts exactly draft, unpaid, overdue, paid, return and cancelled.
+- `overdue` uses today in the configured time zone.
 - Verification: test.
 - Evidence: Enterich's test suite.
 
@@ -95,40 +96,49 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
-- The report call carries exactly the fixed filters of the ERPNext calls table; `total_outstanding` equals the sum over all rows when `limit` returns fewer.
+- The report call carries exactly the fixed filters of the ERPNext calls table.
+- `total_outstanding` equals the sum over all rows when `limit` returns fewer.
 - Report filters and columns match ERPNext v16.
 - Verification: test and inspection.
 - Evidence: Enterich's test suite; the end-to-end test against a real ERPNext v16 site.
 
 #### REQ-005-PRS-F005: Purchase invoice drafts
 
-**Description**: Enterich SHALL offer `create_draft_purchase_invoice` and `update_draft_purchase_invoice` as the catalogue below defines them; it SHALL send `set_posting_time` 1 whenever it sends a `posting_date`, and `update_stock` 0 on every create.
+**Description**: Enterich SHALL offer `create_draft_purchase_invoice` and `update_draft_purchase_invoice` as the catalogue below defines them.
+
+- **Posting date**: Enterich SHALL send `set_posting_time` 1 whenever it sends a `posting_date`.
+- **Stock**: Enterich SHALL send `update_stock` 0 on every create.
 
 **Related URS**: REQ-005-URS-F002
 
 **Definition of Done**:
 
-- An update that sets `posting_date` on a draft created without one keeps it.
-- Every create body carries `update_stock` 0.
+- Posting date: An update that sets `posting_date` on a draft created without one keeps it.
+- Stock: Every create body carries `update_stock` 0.
 - Verification: test.
 - Evidence: Enterich's test suite.
 
 #### REQ-005-PRS-F006: Duplicate match for purchase invoices
 
-**Description**: For REQ-001-PRS-F005, a purchase invoice create SHALL match:
+**Description**:
 
-- when `bill_no` is given, a draft or submitted purchase invoice of the assigned company with the same supplier and `bill_no`, returns included;
-- otherwise, a draft with the same supplier, the same posting date (the given one, or today) and the same item rows, matched as REQ-004-PRS-F006 matches them.
-
-An update that gives a `bill_no` SHOULD carry a warning, added to the draft, when another draft or submitted purchase invoice of the assigned company has the same supplier and `bill_no`.
+- **Create**: For REQ-001-PRS-F005, a purchase invoice create SHALL match:
+  - when `bill_no` is given, a draft or submitted purchase invoice of the assigned company with the same supplier and `bill_no`, returns included;
+  - otherwise, a draft with the same supplier, the same posting date (the given one, or today) and the same item rows, matched as REQ-004-PRS-F006 matches them.
+- **Update**: An update that gives a `bill_no` SHOULD carry a warning, added to the draft, when another draft or submitted purchase invoice of the assigned company has the same supplier and `bill_no`.
 
 **Related URS**: REQ-005-URS-F002, REQ-001-URS-F007
 
 **Definition of Done**:
 
-- A create with a supplier and `bill_no` already on a submitted invoice is refused naming it; a cancelled one doesn't count.
-- Without `bill_no`, a create matching a draft is refused naming it; one that differs in a quantity, an item or the date goes through.
-- An update giving a `bill_no` already on a submitted invoice of the supplier warns naming it; the draft's own `bill_no` doesn't count.
+- Create: A create with a supplier and `bill_no` already on a submitted invoice is refused naming it.
+- Create: For a create with a supplier and `bill_no` already on a cancelled invoice, the invoice doesn't count.
+- Create: Without `bill_no`, a create matching a draft is refused naming it.
+- Create: Without `bill_no`, a create that differs from a draft in a quantity goes through.
+- Create: Without `bill_no`, a create that differs from a draft in an item goes through.
+- Create: Without `bill_no`, a create that differs from a draft in the date goes through.
+- Update: An update giving a `bill_no` already on a submitted invoice of the supplier warns naming it.
+- Update: For an update giving a `bill_no`, the draft's own `bill_no` doesn't count.
 - Verification: test.
 - Evidence: Enterich's test suite.
 
@@ -140,37 +150,58 @@ An update that gives a `bill_no` SHOULD carry a warning, added to the draft, whe
 
 **Definition of Done**:
 
-- A row given an expense account that ERPNext replaces returns a warning naming the row, the item and both accounts, and the warning is added to the draft.
-- A row without an expense account, and one whose account ERPNext keeps, also in another case (REQ-001-PRS-F027), return no warning.
+- A row given an expense account that ERPNext replaces returns a warning naming the row, the item and both accounts.
+- The warning for a row given an expense account that ERPNext replaces is added to the draft.
+- A row without an expense account returns no warning.
+- A row whose expense account ERPNext keeps returns no warning.
+- A row whose expense account ERPNext keeps in another case (REQ-001-PRS-F027) returns no warning.
 - Verification: test.
 - Evidence: Enterich's test suite.
 
 #### REQ-005-PRS-F008: Purchase return drafts
 
-**Description**: Enterich SHALL offer `create_draft_purchase_return` and `update_draft_purchase_return` as the catalogue below defines them, following REQ-001-PRS-F023, REQ-001-PRS-F024, REQ-001-PRS-F025 and REQ-001-PRS-F026. It SHALL refuse, as invoices of a kind REQ-001-PRS-F024 lets this spec rule out, a return against an invoice paid on entry or on hold, and SHALL send each row with its received quantity equal to its quantity and no rejected quantity.
+**Description**:
+
+- **Operations**: Enterich SHALL offer `create_draft_purchase_return` and `update_draft_purchase_return` as the catalogue below defines them, following REQ-001-PRS-F023, REQ-001-PRS-F024, REQ-001-PRS-F025 and REQ-001-PRS-F026.
+- **Refusal**: Enterich SHALL refuse, as invoices of a kind REQ-001-PRS-F024 lets this spec rule out, a return against an invoice paid on entry or on hold.
+- **Rows**: Enterich SHALL send each row with its received quantity equal to its quantity and no rejected quantity.
 
 **Related URS**: REQ-005-URS-F003
 
 **Definition of Done**:
 
-- A return against a paid-on-entry or an on-hold purchase invoice is refused naming `return_against`, without a write.
-- An item invoiced at 2 and returned at 1 is sent with `qty`, `received_qty` and `stock_qty` −1 and `rejected_qty` 0.
-- A create with `bill_no` sends it instead of the invoice's; one without keeps the invoice's, as ERPNext's return copies it.
-- An update giving only `bill_no`, `bill_date` or `remarks` sends no rows; an empty `bill_no` clears it.
+- Refusal: A return against a paid-on-entry purchase invoice is refused naming `return_against`, without a write.
+- Refusal: A return against an on-hold purchase invoice is refused naming `return_against`, without a write.
+- Rows: An item invoiced at 2 and returned at 1 is sent with `qty`, `received_qty` and `stock_qty` −1 and `rejected_qty` 0.
+- Operations: A create with `bill_no` sends it instead of the invoice's.
+- Operations: A create without `bill_no` keeps the invoice's, as ERPNext's return copies it.
+- Operations: An update giving only `bill_no`, `bill_date` or `remarks` sends no rows.
+- Operations: On an update, an empty `bill_no` clears it.
 - Verification: test.
 - Evidence: Enterich's test suite; the end-to-end test against a real ERPNext v16 site.
 
 #### REQ-005-PRS-F009: Duplicate match for purchase returns
 
-**Description**: For REQ-001-PRS-F005, a purchase return create SHALL match a draft return of the assigned company against the same invoice, and, when `bill_no` is given, a draft or submitted purchase invoice of the assigned company with the same supplier and `bill_no`, returns included. An update that gives a `bill_no` SHOULD carry a warning, added to the draft, when another draft or submitted purchase invoice of the assigned company has the same supplier and `bill_no`.
+**Description**:
+
+- **Create**: For REQ-001-PRS-F005, a purchase return create SHALL match a draft return of the assigned company against the same invoice, and, when `bill_no` is given, a draft or submitted purchase invoice of the assigned company with the same supplier and `bill_no`, returns included.
+- **Update**: An update that gives a `bill_no` SHOULD carry a warning, added to the draft, when another draft or submitted purchase invoice of the assigned company has the same supplier and `bill_no`.
 
 **Related URS**: REQ-005-URS-F003, REQ-001-URS-F007
 
 **Definition of Done**:
 
-- A create against an invoice with a draft return is refused naming it; a submitted or cancelled return against it doesn't count.
-- A create with a `bill_no` already on a draft or submitted purchase invoice of the supplier is refused naming it; with `allow_duplicate`, it goes through with a warning naming it. An update giving such a `bill_no` warns naming it; the draft's own `bill_no` doesn't count.
-- A create matching both a draft return and a `bill_no` is refused naming both.
+- Create: A create against an invoice with a draft return is refused naming it.
+- Create: For a create against an invoice, a submitted return against it doesn't count.
+- Create: For a create against an invoice, a cancelled return against it doesn't count.
+- Create: A create with a `bill_no` already on a draft purchase invoice of the supplier is refused naming it.
+- Create: A create with a `bill_no` already on a submitted purchase invoice of the supplier is refused naming it.
+- Create: With `allow_duplicate`, a create with a `bill_no` already on a draft purchase invoice of the supplier goes through with a warning naming it.
+- Create: With `allow_duplicate`, a create with a `bill_no` already on a submitted purchase invoice of the supplier goes through with a warning naming it.
+- Update: An update giving a `bill_no` already on a draft purchase invoice of the supplier warns naming it.
+- Update: An update giving a `bill_no` already on a submitted purchase invoice of the supplier warns naming it.
+- Update: For an update giving a `bill_no`, the draft's own `bill_no` doesn't count.
+- Create: A create matching both a draft return and a `bill_no` is refused naming both.
 - Verification: test.
 - Evidence: Enterich's test suite.
 
