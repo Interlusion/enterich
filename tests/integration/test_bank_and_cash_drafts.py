@@ -4,6 +4,7 @@ show the payment's bodies, its bank account, its rules on references and amounts
 duplicate match by the bank's reference, its warnings, and that the limit of drafts per
 hour counts payment entries on their own (REQ-001-PRS-F019)."""
 
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -216,6 +217,7 @@ def test_the_reference_date_defaults_to_the_posting_date(mcp: Session, erp: Fake
 
 # REQ-001-D010
 # REQ-007-D085
+# REQ-007-D090
 # REQ-001-D237
 def test_a_create_returns_the_draft(mcp: Session, erp: FakeErpnext) -> None:
     result = create(mcp, paid_amount=119, references=PAID).data
@@ -352,10 +354,11 @@ def test_amounts_take_cents(mcp: Session, erp: FakeErpnext) -> None:
         ("ACC-SINV-2026-09999", "doesn't exist"),
     ],
 )
+@pytest.mark.parametrize("write", [create, update], ids=["create", "update"])
 def test_only_the_partys_open_invoices_take_a_payment(
-    mcp: Session, erp: FakeErpnext, invoice: str, says: str
+    mcp: Session, erp: FakeErpnext, write: Callable[..., Result], invoice: str, says: str
 ) -> None:
-    result = create(mcp, references=[{"reference_name": invoice, "allocated_amount": 10}])
+    result = write(mcp, references=[{"reference_name": invoice, "allocated_amount": 10}])
     assert result.error
     assert result.text.startswith("references: ")
     assert invoice in result.text
@@ -417,6 +420,7 @@ def test_an_update_sends_the_references_stored_names(mcp: Session, erp: FakeErpn
     assert [r["reference_name"] for r in put.body["references"]] == [INVOICE]
 
 
+# REQ-007-D091
 def test_the_invoices_are_checked_in_one_catalogued_call(mcp: Session, erp: FakeErpnext) -> None:
     second = {"reference_name": "ACC-SINV-2026-00002", "allocated_amount": 50}
     result = create(mcp, paid_amount=169, references=[*PAID, second])
@@ -439,7 +443,8 @@ def test_the_invoices_are_checked_in_one_catalogued_call(mcp: Session, erp: Fake
 def test_a_purchase_invoice_on_hold_is_refused(mcp: Session, erp: FakeErpnext) -> None:
     erp.add("Purchase Invoice", purchase_invoice("ACC-PINV-2026-00002", on_hold=1))
     held = [{"reference_name": "ACC-PINV-2026-00002", "allocated_amount": 10}]
-    result = create(mcp, party_type="Supplier", party="SUPP-0001", references=held)
+    supplier_side = {"party_type": "Supplier", "party": "SUPP-0001"}
+    result = create(mcp, **supplier_side, references=held)
     assert result.error
     assert result.text.startswith("references: ")
     assert "ACC-PINV-2026-00002 is on hold" in result.text
@@ -455,12 +460,27 @@ def test_a_purchase_invoice_on_hold_is_refused(mcp: Session, erp: FakeErpnext) -
     assert erp.writes() == []
 
 
+# REQ-007-D058
+def test_an_update_refuses_a_purchase_invoice_on_hold(mcp: Session, erp: FakeErpnext) -> None:
+    erp.add("Purchase Invoice", purchase_invoice("ACC-PINV-2026-00002", on_hold=1))
+    made = create(mcp, party_type="Supplier", party="SUPP-0001").data
+    held = [{"reference_name": "ACC-PINV-2026-00002", "allocated_amount": 10}]
+    result = update(mcp, made["name"], made["modified"], references=held)
+    assert result.error
+    assert result.text.startswith("references: ")
+    assert "ACC-PINV-2026-00002 is on hold" in result.text
+    assert len(erp.writes(PATH)) == 1  # the create's
+
+
 # REQ-007-D062, REQ-007-D067
+@pytest.mark.parametrize("write", [create, update], ids=["create", "update"])
 @pytest.mark.parametrize("again", [INVOICE, INVOICE.lower()])
-def test_an_invoice_given_twice_is_refused(mcp: Session, erp: FakeErpnext, again: str) -> None:
+def test_an_invoice_given_twice_is_refused(
+    mcp: Session, erp: FakeErpnext, write: Callable[..., Result], again: str
+) -> None:
     # ERPNext finds names case-insensitively, so one invoice in two cases is given twice.
     twice = [{"reference_name": n, "allocated_amount": 10} for n in (INVOICE, again)]
-    result = create(mcp, paid_amount=20, references=twice)
+    result = write(mcp, paid_amount=20, references=twice)
     assert result.error
     given = ", ".join(sorted({INVOICE, again}))
     assert result.text == f"references: give each invoice once; {given} is given twice."
@@ -468,10 +488,11 @@ def test_an_invoice_given_twice_is_refused(mcp: Session, erp: FakeErpnext, again
 
 
 # REQ-007-D068
+@pytest.mark.parametrize("write", [create, update], ids=["create", "update"])
 def test_an_allocation_above_the_outstanding_amount_is_refused(
-    mcp: Session, erp: FakeErpnext
+    mcp: Session, erp: FakeErpnext, write: Callable[..., Result]
 ) -> None:
-    result = create(
+    result = write(
         mcp, references=[{"reference_name": "ACC-SINV-2026-00002", "allocated_amount": 50.01}]
     )
     assert result.error
@@ -517,6 +538,7 @@ def test_a_payment_without_references_checks_no_invoice(mcp: Session, erp: FakeE
 
 
 # REQ-007-D074
+# REQ-007-D092
 def test_a_recorded_bank_reference_is_refused(mcp: Session, erp: FakeErpnext) -> None:
     result = create(mcp, reference_no="TX-4711")
     assert result.error
@@ -530,6 +552,8 @@ def test_a_recorded_bank_reference_is_refused(mcp: Session, erp: FakeErpnext) ->
         ["party", "=", "CUST-0001"],
         ["reference_no", "=", "TX-4711"],
     ]
+    assert check.param("fields") == ["name"]
+    assert check.params["order_by"] == "name asc"
 
 
 # REQ-007-D073
@@ -780,7 +804,17 @@ def test_an_update_checks_the_references_for_the_drafts_party(
     result = update(mcp, references=references)
     assert result.error
     assert result.text.startswith("references: ")
+    assert "ACC-SINV-2026-00003" in result.text
     assert erp.writes() == []
+
+
+# REQ-007-D089
+def test_an_update_of_neither_references_nor_amount_leaves_the_allocations_unchecked(
+    mcp: Session, erp: FakeErpnext
+) -> None:
+    erp.docs["Payment Entry"][DRAFT].update(paid_amount=50.0, received_amount=50.0)
+    result = update(mcp, reference_no="TX-6000")
+    assert not result.error, result.text
 
 
 # REQ-007-D071

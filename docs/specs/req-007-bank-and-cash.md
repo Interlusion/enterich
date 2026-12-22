@@ -3,9 +3,9 @@
 | Meta | Value |
 | :- | :- |
 | **Status** | Baselined |
-| **Version** | 1.0 |
+| **Version** | 1.1 |
 | **Date** | 2026-12-22 |
-| **Next case key** | D089 |
+| **Next case key** | D093 |
 | **Author** | loxy (drafted with Claude) |
 
 ## Intended Use
@@ -150,6 +150,7 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 - D051 Offer: An update giving `references` as an empty list leaves the draft without references.
 - D052 Offer: At a company that books advances in a separate party account, a draft created without references gets the advance account.
 - D053 Offer: At a company that books advances in a separate party account, an update of a draft created without references, giving references to invoices, gets the party's receivable or payable account.
+- D090 Offer: A create returns the draft with exactly the catalogued fields.
 - Verification: test.
 
 #### REQ-007-PRS-F005: Payment entry rules
@@ -158,7 +159,7 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 - **Invoice**: each invoice in `references` appears once and is a submitted invoice of the assigned company for the draft's party, not a return, not on hold (a purchase invoice), with an outstanding amount;
 - **Allocated amount**: each `allocated_amount` is at most its invoice's outstanding amount;
-- **Allocations together**: the allocations together are at most the paid amount: the given references, or when an update gives none, the draft's as saved; the given `paid_amount`, or the draft's.
+- **Allocations together**: the allocations together are at most the paid amount: the given references, or when an update gives none, the draft's as saved; the given `paid_amount`, or the draft's. An update that gives neither isn't checked.
 
 The rules on single references apply to the given references; ERPNext checks the saved ones itself.
 
@@ -187,6 +188,8 @@ The rules on single references apply to the given references; ERPNext checks the
 - D070 Allocations together: An update giving `references` but no `paid_amount`, with allocations above the draft's paid amount, is refused naming `references` and both sums, without a write.
 - D071 Allocations together: An update lowering `paid_amount` below the draft's saved allocations, without `references`, is refused naming `paid_amount` and both sums, without a write.
 - D072 Allocations together: An update lowering `paid_amount` below the draft's saved allocations goes through with `references` whose allocations are within it.
+- D089 Allocations together: An update giving neither `references` nor `paid_amount` goes through where the draft's saved allocations are above its paid amount.
+- D091 Invoice: The invoices in `references` are read with exactly the catalogued call.
 - Verification: test.
 
 #### REQ-007-PRS-F006: Duplicate match for payment entries
@@ -210,6 +213,7 @@ The rules on single references apply to the given references; ERPNext checks the
 - D080 Update: An update to the `reference_no` of a submitted payment entry of the party saves, with a warning naming it, added to the draft.
 - D081 Update: An update to the `reference_no` of a cancelled payment entry of the party saves without such a warning.
 - D082 Update: An update giving the draft's own `reference_no` saves without such a warning.
+- D092 Create: The duplicate check sends ERPNext exactly the catalogued call.
 - Verification: test.
 
 #### REQ-007-PRS-F007: Payment warnings
@@ -271,7 +275,7 @@ A bank transaction's `party_type` and `party` are the party set on the line, by 
 | payment entries | Payment Entry | `company` | `posting_date` desc, `name` desc |
 | a draft's bank account | Bank Account, its `account`, `company`, `is_company_account` and `disabled` | — | — |
 | a draft's references | Sales Invoice or Purchase Invoice, with `name`, `customer` or `supplier`, `docstatus`, `is_return`, `outstanding_amount` and, for a purchase invoice, `on_hold` | `company`, `name` among the given invoices | — |
-| duplicate check | Payment Entry | `company`, `docstatus` 0 or 1, `party_type`, `party`, `reference_no`; on update also `name` other than the draft | — |
+| duplicate check | Payment Entry | `company`, `docstatus` 0 or 1, `party_type`, `party`, `reference_no`; on update also `name` other than the draft | `name` |
 
 ### Rights
 

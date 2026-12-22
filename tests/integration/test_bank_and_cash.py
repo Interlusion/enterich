@@ -221,7 +221,6 @@ def test_list_bank_transactions_sends_exactly_the_catalogued_call(
         (None, [TRANSACTION]),
         # REQ-007-D012
         ("unreconciled", [TRANSACTION]),
-        # REQ-007-D013
         ("reconciled", ["ACC-BTN-2026-00003"]),
         # REQ-007-D010
         ("pending", [PENDING]),
@@ -235,6 +234,16 @@ def test_each_state_returns_its_transactions(
     arguments = {} if state is None else {"state": state}
     result = mcp.call("list_bank_transactions", arguments).data
     assert [r["name"] for r in result["records"]] == names
+
+
+# REQ-007-D013
+def test_a_pending_transaction_with_nothing_left_isnt_reconciled(
+    mcp: Session, erp: FakeErpnext
+) -> None:
+    done = bank_transaction("ACC-BTN-2026-00006", docstatus=0, unallocated_amount=0.0)
+    erp.add("Bank Transaction", done)
+    records = mcp.call("list_bank_transactions", {"state": "reconciled"}).data["records"]
+    assert [r["name"] for r in records] == ["ACC-BTN-2026-00003"]
 
 
 # REQ-001-D237
