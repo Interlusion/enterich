@@ -11,6 +11,9 @@ from tests.fakes.settings import API_KEY, API_SECRET, DRAFTS_PER_HOUR, settings
 from tests.integration.clock import TIMEZONE, freeze
 from tests.integration.mcp import CALLED, Session, checked_session, client
 
+# Not the host of ENTERICH_ERPNEXT_URL, so that a request without the configured one shows
+ERPNEXT_HOST = "erp.internal"
+
 
 def whole_suite(session: pytest.Session) -> bool:
     """Whether this run collected every integration test file, unfiltered, and all passed."""
@@ -49,9 +52,10 @@ def erpnext() -> Iterator[FakeErpnext]:
     it names (REQ-001-PRS-F015)."""
     fake = FakeErpnext(set_cookie=True)
     yield fake
+    # REQ-002-D097, REQ-002-D098, REQ-002-D099
     for received in fake.received:
         assert received.headers["authorization"] == f"token {API_KEY}:{API_SECRET}"
-        assert received.headers["host"] == settings().erpnext_host
+        assert received.headers["host"] == ERPNEXT_HOST
         assert received.headers["accept-language"] == "en"
         assert "cookie" not in received.headers
     # REQ-001-D039, REQ-001-D040, REQ-001-D041, REQ-001-D042, REQ-001-D043
@@ -69,7 +73,7 @@ def erp(erpnext: FakeErpnext) -> FakeErpnext:
 @pytest.fixture
 def mcp(jwks: FakeJwks, signer: Signer, erp: FakeErpnext, logs: Logs) -> Iterator[Session]:
     """A client's session with Enterich in TIMEZONE, checked for the API key and secret."""
-    c = client(jwks, settings(timezone=TIMEZONE), erp)
+    c = client(jwks, settings(timezone=TIMEZONE, erpnext_host=ERPNEXT_HOST), erp)
     with checked_session(c, signer, logs, (API_KEY, API_SECRET)) as session:
         yield session
 
@@ -78,6 +82,14 @@ def mcp(jwks: FakeJwks, signer: Signer, erp: FakeErpnext, logs: Logs) -> Iterato
 def limited(jwks: FakeJwks, signer: Signer, erp: FakeErpnext, logs: Logs) -> Iterator[Session]:
     """As `mcp`, with Enterich limited to DRAFTS_PER_HOUR drafts per hour
     (REQ-001-PRS-F019)."""
-    c = client(jwks, settings(timezone=TIMEZONE, max_drafts_per_hour=str(DRAFTS_PER_HOUR)), erp)
+    c = client(
+        jwks,
+        settings(
+            timezone=TIMEZONE,
+            erpnext_host=ERPNEXT_HOST,
+            max_drafts_per_hour=str(DRAFTS_PER_HOUR),
+        ),
+        erp,
+    )
     with checked_session(c, signer, logs, (API_KEY, API_SECRET)) as session:
         yield session

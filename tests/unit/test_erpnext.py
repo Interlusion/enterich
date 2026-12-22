@@ -532,6 +532,25 @@ async def test_refusal_texts_never_carry_the_credentials(fake: FakeErpnext, mess
         assert credential[:8] not in text
 
 
+# REQ-002-D202
+@pytest.mark.parametrize("answer", ["unreachable", "redirect", "not JSON", "oversized"])
+async def test_a_call_without_a_usable_answer_never_tells_the_credentials(answer: str) -> None:
+    carried = f"{API_KEY}:{API_SECRET}"
+
+    def handle(request: httpx2.Request) -> httpx2.Response:
+        if answer == "unreachable":
+            raise httpx2.ConnectError(f"no route with {carried}", request=request)
+        if answer == "redirect":
+            return httpx2.Response(302, headers={"location": f"http://127.0.0.1/?{carried}"})
+        padding = erpnext.MAX_RESPONSE_BYTES if answer == "oversized" else 0
+        return httpx2.Response(200, content=carried.encode() + b" " * padding)
+
+    with pytest.raises(ErpnextError) as caught:
+        await Erpnext(settings(), httpx2.MockTransport(handle)).get_doc("Item", "SKU-1")
+    assert API_KEY not in str(caught.value)
+    assert API_SECRET not in str(caught.value)
+
+
 async def test_the_client_counts_calls_and_their_time(fake: FakeErpnext) -> None:
     fake.delay = 0.05
     client = Erpnext(settings(), fake.transport())

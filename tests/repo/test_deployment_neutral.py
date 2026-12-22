@@ -108,24 +108,33 @@ def tracked() -> list[Path]:
     return [ROOT / name for name in names.split("\0") if name]
 
 
-# REQ-002-D187
-def test_no_tracked_file_names_a_host_or_email_address_of_a_deployment() -> None:
+def findings(root: Path, paths: list[Path]) -> list[str]:
+    """What `offending` finds in the files, each with its file under `root` and its line."""
     found: list[str] = []
-    for path in tracked():
+    for path in paths:
         try:
             text = path.read_text(encoding="utf-8")
         except UnicodeDecodeError, FileNotFoundError:
             continue  # binary, or deleted but not yet committed
-        found += [f"{path.relative_to(ROOT)}:{n}: {h}" for n, h in offending(text)]
-    assert found == []
+        found += [f"{path.relative_to(root)}:{n}: {h}" for n, h in offending(text)]
+    return found
+
+
+# REQ-002-D187
+def test_no_tracked_file_names_a_host_or_email_address_of_a_deployment() -> None:
+    assert findings(ROOT, tracked()) == []
 
 
 # REQ-002-D188, REQ-002-D189
-def test_a_deployments_host_and_email_address_are_found() -> None:
+def test_a_deployments_host_and_email_address_are_found(tmp_path: Path) -> None:
     # Joined here, so this file doesn't name them itself
     domain = "acme-gmbh" + ".de"
     text = f"ENTERICH_ERPNEXT_URL=https://erp.{domain}\nask buchhaltung@{domain}\n"
-    assert list(offending(text)) == [(1, f"erp.{domain}"), (2, f"buchhaltung@{domain}")]
+    (tmp_path / "guide.md").write_text(text, encoding="utf-8")
+    assert findings(tmp_path, [tmp_path / "guide.md"]) == [
+        f"guide.md:1: erp.{domain}",
+        f"guide.md:2: buchhaltung@{domain}",
+    ]
 
 
 # REQ-002-D190
@@ -136,6 +145,9 @@ def test_examples_placeholders_and_addresses_that_arent_public_pass() -> None:
         "https://{host}{path} agent@example.com https://user:pw@id.example.com/certs"
     )
     assert list(offending(text)) == []
+    for name in ("example.net", "example.org", "erp.example", "erp.test", "erp.invalid"):
+        assert url_host_allowed(name), name
+    assert url_host_allowed("localhost")
 
 
 # REQ-002-D191

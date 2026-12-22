@@ -100,7 +100,7 @@ This spec holds the product's personas, user stories and terms, and the rules ev
 - **Fixed discount or charge**: on an invoice, a `discount_amount` without `additional_discount_percentage`, or a tax row of charge type Actual, such as shipping or tax withholding.
 - **Outside-text field**: a field whose content may have been written by someone outside the company: party names, tax IDs and addresses, item names and descriptions, remarks and terms, supplier references, bank transaction texts, ledger counter-parties. The area catalogues mark each such field.
 - **Name input**: an operation input that names an ERPNext record (a document number, a customer, an item, an account).
-- **Rejection**: an answer with HTTP 401 or 403 to a request to the MCP endpoint because of its token.
+- **Rejection**: an answer with HTTP 401 or 403 to a request to the MCP endpoint because of its token, or with 503 because no signing keys are available to check it.
 - **Today**: the current date in the configured time zone.
 - **Write only if creator**: the write right in a rule with ERPNext's "Only If Creator" set and no other right, in a second role of the agent user; the agent's role holds the DocType's other rights without it. The agent user then writes only documents it created (`owner`), and reads all. A second role, because ERPNext's role permission manager edits one rule per role and DocType.
 

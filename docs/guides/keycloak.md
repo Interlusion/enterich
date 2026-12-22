@@ -8,6 +8,8 @@
 
 Enterich works with any authorization server that issues JWT access tokens it can check ([ADR-003](../arc42/adr/ADR-003-local-token-check.md)). This guide shows one way to set up Keycloak for one MCP client. A second client (another agent) gets its own Keycloak client, agent identity and Enterich instance. Names below are placeholders.
 
+Enterich's token check needs only the client ID, the agent user's ID, the audience (step 3) and the scopes (step 5), from a client that issues Keycloak's usual access tokens. Everything else here goes beyond what Enterich checks and secures the sign-in at Keycloak: the second factor, the client's flows, PKCE, redirect URIs and the registration policy, the agent-only flow (step 4), and the token and session lifetimes (step 6).
+
 ## 1. The agent identity
 
 - Create a user for the agent in the realm, used for nothing else. Its ID is `ENTERICH_SUBJECT`.

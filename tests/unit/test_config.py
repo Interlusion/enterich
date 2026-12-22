@@ -1,6 +1,8 @@
 """REQ-002-PRS-NF005: configuration from the environment."""
 
+import re
 from collections.abc import Mapping
+from pathlib import Path
 
 import pytest
 
@@ -144,13 +146,26 @@ NO_OPERATION = "must name at least one operation; unset, all are offered"
         ("RESOURCE_URL", "https://erp.example.com/mcp#top", "must not have a query or fragment"),
         ("RESOURCE_URL", "https://erp.example.com/mcp?", "must not have a query or fragment"),
         ("RESOURCE_URL", "https://erp.example.com/mcp#", "must not have a query or fragment"),
+        # REQ-002-D196
         (
             "RESOURCE_URL",
             "https://user:pw@erp.example.com/mcp",
             "must not contain user information",
         ),
         ("RESOURCE_URL", "https://user@erp.example.com/mcp", "must not contain user information"),
+        ("ISSUER", "https://user@id.example.com/r", "must not contain user information"),
+        ("JWKS_URL", "https://user@id.example.com/certs", "must not contain user information"),
         ("ERPNEXT_URL", "http://user@127.0.0.1:8080", "must not contain user information"),
+        ("ERPNEXT_PUBLIC_URL", "https://u@erp.example.com", "must not contain user information"),
+        # REQ-002-D197
+        ("ISSUER", "https://id.example.com/r?x=1", "must not have a query or fragment"),
+        ("ISSUER", "https://id.example.com/r#x", "must not have a query or fragment"),
+        ("JWKS_URL", "https://id.example.com/certs?x=1", "must not have a query or fragment"),
+        ("JWKS_URL", "https://id.example.com/certs#x", "must not have a query or fragment"),
+        ("ERPNEXT_URL", "http://127.0.0.1:8080?x=1", "must not have a query or fragment"),
+        ("ERPNEXT_URL", "http://127.0.0.1:8080#x", "must not have a query or fragment"),
+        ("ERPNEXT_PUBLIC_URL", "https://erp.example.com?x=1", "must not have a query or fragment"),
+        ("ERPNEXT_PUBLIC_URL", "https://erp.example.com#x", "must not have a query or fragment"),
         ("ERPNEXT_URL", "ftp://erp.example.com", VALID_HOST),
         ("ERPNEXT_PUBLIC_URL", "erp.example.com", VALID_HOST),
         # REQ-002-D043
@@ -180,6 +195,7 @@ NO_OPERATION = "must name at least one operation; unset, all are offered"
         ("REQUIRED_SCOPES", "", "must name at least one scope"),
         ("REQUIRED_SCOPES", "   ", "must name at least one scope"),
         ("RESOURCE_URL", "https://erp.example.com:/mcp", "must not have an empty port"),
+        # REQ-002-D195
         ("RESOURCE_URL", "https://erp.example.com/m%63p", PLAIN_PATH),
         ("RESOURCE_URL", "https://erp.example.com/a/../mcp", PLAIN_PATH),
         ("RESOURCE_URL", "https://erp.example.com/./mcp", PLAIN_PATH),
@@ -188,7 +204,10 @@ NO_OPERATION = "must name at least one operation; unset, all are offered"
         ("RESOURCE_URL", "https://999.1.1.1/mcp", "must be a URL the metadata can publish"),
         ("RESOURCE_URL", "https://1.1/mcp", "must be in the form the metadata publishes"),
         ("ISSUER", "https://id exa.com/realms/example", VALID_HOST),
+        # REQ-002-D193
         ("ISSUER", "https://ID.example.com/realms/example", CANONICAL),
+        # REQ-002-D194
+        ("ISSUER", "https://id.example.com:443/realms/example", CANONICAL),
         ("ISSUER", "https://999.0.0.1/realms/x", "must be a URL the metadata can publish"),
         ("ISSUER", "https://256.1.1.1/realms/x", "must be a URL the metadata can publish"),
         # REQ-002-D068
@@ -345,6 +364,18 @@ def test_the_code_reads_the_known_variables_and_no_other(monkeypatch: pytest.Mon
     monkeypatch.setattr(config, "_Reader", Reader)
     load(ENV, ("list_items",))
     assert read == KNOWN
+
+
+# REQ-002-D096
+def test_only_the_entry_point_reads_the_environment_and_only_for_the_settings() -> None:
+    package = Path(config.__file__).parent
+    reads = {
+        (path.relative_to(package).as_posix(), line.strip())
+        for path in package.rglob("*.py")
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if re.search(r"os\.environ|getenv", line)
+    }
+    assert reads == {("__main__.py", "settings = load(os.environ, tools.names())")}
 
 
 def test_tools_set_limits_the_operations() -> None:

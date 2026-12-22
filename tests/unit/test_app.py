@@ -26,6 +26,7 @@ def wrapped() -> TestClient:
     return TestClient(Wrapper(inner, "/mcp"), raise_server_exceptions=False)
 
 
+# REQ-002-D128
 def test_an_unexpected_exception_is_logged_as_error_and_answered_500() -> None:
     stream = io.StringIO()
     log.configure("INFO", stream)

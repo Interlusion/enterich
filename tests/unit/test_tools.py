@@ -229,7 +229,7 @@ async def test_long_keys_and_lists_are_cut_in_the_line(
     assert [len(key) for key in logged] == [200, 6, 5]
     assert logged["k" * 200] == list(range(100))
     assert logged["texts"] == ["t" * 200, "u"]
-    assert len(logged["nested"]) == 100
+    assert logged["nested"] == {str(i): i for i in range(100)}
     assert len(operation["outcome"]["refusal"]) <= 300
 
 

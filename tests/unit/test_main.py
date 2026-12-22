@@ -7,7 +7,7 @@ from importlib.metadata import version
 import pytest
 
 from enterich import __main__, log, tools
-from tests.fakes.settings import API_SECRET, ENV
+from tests.fakes.settings import API_KEY, API_SECRET, ENV
 
 
 # REQ-002-D067, REQ-002-D094, REQ-002-D129
@@ -30,6 +30,7 @@ def test_an_invalid_configuration_stops_enterich(
         "ENTERICH_ISSUER: required",
         "ENTERICH_CLOCK_LEEWAY: must be from 0 to 60",
     ]
+    assert API_KEY not in out
     assert API_SECRET not in out
 
 

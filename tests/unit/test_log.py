@@ -99,6 +99,13 @@ def test_a_failure_is_an_error_line_with_the_cleaned_traceback() -> None:
     assert line["traceback"] == expected
 
 
+# REQ-002-D200
+def test_a_long_failure_message_is_cut_to_300_characters() -> None:
+    stream = capture()
+    log.failure(RuntimeError("x" * 1000))
+    assert json.loads(stream.getvalue())["message"] == "x" * 300
+
+
 def test_a_failure_message_is_cleaned_before_it_is_cut() -> None:
     # A secret across the cut would otherwise leave its start in clear.
     stream = capture()
