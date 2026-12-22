@@ -45,6 +45,7 @@ def fields(site: Site, names: set[str]) -> dict[str, set[str]]:
     return found
 
 
+# REQ-002-D182
 def test_every_field_the_guides_site_settings_name_exists(site: Site) -> None:
     names = named() - set(NOT_FIELDS)
     assert names, "the guide's site settings name no field"
@@ -58,12 +59,14 @@ def test_the_seeds_switches_are_fields_the_guide_names(site: Site) -> None:
         assert field in named(), f"the guide's site settings don't name {field}"
 
 
+# REQ-002-D183
 def test_the_seed_sets_the_guides_switches(site: Site, seeded: Seed) -> None:
     for (doctype, field), value in SITE_SETTINGS.items():
         held = site.call("frappe.client.get_single_value", doctype=doctype, field=field)
         assert (doctype, field, held) == (doctype, field, value)
 
 
+# REQ-002-D185
 def test_frappes_mcp_endpoint_doesnt_answer_the_agent_users_key(
     agent: httpx2.Client,
 ) -> None:

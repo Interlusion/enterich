@@ -315,6 +315,7 @@ def test_every_unrefused_operation_is_one_of_a_removal() -> None:
     assert UNREFUSED.keys() <= listed
 
 
+# REQ-002-D178
 @pytest.mark.usefixtures("restored")
 @pytest.mark.parametrize("row", RIGHTS, ids=lambda row: row.operations[0])
 def test_the_rights_of_a_row_suffice_for_its_operations(
@@ -329,6 +330,7 @@ def test_the_rights_of_a_row_suffice_for_its_operations(
         assert not answer.error, (op, answer.text)
 
 
+# REQ-002-D179, REQ-002-D180, REQ-002-D181
 @pytest.mark.usefixtures("restored")
 @pytest.mark.parametrize("removal", REMOVALS, ids=str)
 def test_a_removed_right_refuses_the_operations_that_need_it(
@@ -349,6 +351,7 @@ def test_a_removed_right_refuses_the_operations_that_need_it(
             assert REFUSED.search(answer.text), (op, answer.text)
 
 
+# REQ-002-D184
 def test_the_agent_user_has_the_guides_user_permission(site: Site, seeded: Seed) -> None:
     """ERPNext's own barrier behind Enterich's company filter: the configuration guide's
     User Permission on the assigned company, marked as default, and no other."""

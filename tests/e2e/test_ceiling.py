@@ -134,6 +134,7 @@ def test_the_agents_key_cannot_cancel_or_change_a_submitted_document(
     assert site.get_list(doctype, {"name": name}, ["docstatus", "modified"]) == before
 
 
+# REQ-002-D176, REQ-002-D177
 @pytest.mark.parametrize("doctype", DRAFTED)
 def test_the_agents_key_cannot_change_or_discard_a_persons_draft(
     agent: httpx2.Client, seeded: Seed, site: Site, doctype: str

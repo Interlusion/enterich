@@ -27,6 +27,7 @@ def german(site: Site, agent: httpx2.Client) -> Iterator[None]:
         site.update(*SETTINGS, {"language": before["language"] or "en"})
 
 
+# REQ-002-D103
 def test_reports_come_in_english_on_a_german_site(german: None, mcp: Session, seeded: Seed) -> None:
     y = seeded.posted.year
     report = mcp.call(
@@ -41,6 +42,7 @@ def test_reports_come_in_english_on_a_german_site(german: None, mcp: Session, se
     assert {r["party_type"] for r in report["records"]} == {"Customer"}
 
 
+# REQ-002-D104
 def test_erpnexts_messages_come_in_english_on_a_german_site(
     german: None, mcp: Session, seeded: Seed
 ) -> None:
@@ -57,6 +59,7 @@ def test_erpnexts_messages_come_in_english_on_a_german_site(
     assert "Party Type and Party" in refused.text, refused.text
 
 
+# REQ-002-D105
 def test_the_remark_erpnext_writes_is_english_on_a_german_site(
     german: None, mcp: Session, seeded: Seed, site: Site
 ) -> None:

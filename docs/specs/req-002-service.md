@@ -5,6 +5,7 @@
 | **Status** | Baselined |
 | **Version** | 1.0 |
 | **Date** | 2026-12-22 |
+| **Next case key** | D192 |
 | **Author** | loxy (drafted with Claude) |
 
 ## Intended Use
@@ -115,51 +116,50 @@ Out of scope: as [REQ-001's Intended Use](req-001-core.md#intended-use) says, is
 
 **Definition of Done**:
 
-- Token, Answer: wrong issuer: refused with 401.
-- Token, Answer: wrong audience: refused with 401.
-- Token, Answer: wrong client: refused with 401.
-- Token, Answer: wrong subject: refused with 401.
-- Token, Answer: wrong key: refused with 401.
-- Token, Answer: claim `typ` ID: refused with 401.
-- Token, Answer: claim `typ` Refresh: refused with 401.
-- Token, Answer: claim `typ` ID under header `typ` `at+jwt`: refused with 401.
-- Token, Answer: no access-token marker: refused with 401.
-- Token, Answer: `azp` missing with no `client_id`: refused with 401.
-- Token, Answer: `azp` and `client_id` differing: refused with 401.
-- Token, Answer: an `azp` or `client_id` that isn't a string: refused with 401.
-- Token, Answer: no `exp`: refused with 401.
-- Token, Answer: no `iat`: refused with 401.
-- Token, Answer: expired beyond the leeway: refused with 401.
-- Token, Answer: `nbf` in the future beyond the leeway: refused with 401.
-- Token, Answer: `iat` in the future beyond the leeway: refused with 401.
-- Token, Answer: `alg` none: refused with 401.
-- Token, Answer: HS256 keyed with the public key: refused with 401.
-- Token, Answer: an asymmetric algorithm outside the configured list: refused with 401.
-- Token: an algorithm other than the one the key names: refused.
-- Token, Answer: unknown `kid`: refused with 401.
-- Token, Answer: a `kid` with a newline: refused with 401.
-- Token: a `kid` with a newline forges no log line.
-- Token, Answer: not a JWT: refused with 401.
-- Token, Answer: a 9 KiB token: refused with 401.
-- Token: a token of exactly 8 KiB: accepted.
-- Answer: no token: 401.
-- Token: a token expired within the leeway: accepted.
-- Token: `nbf` in the future within the leeway: accepted.
-- Token: `iat` in the future within the leeway: accepted.
-- Token: the client in `client_id` alone: accepted.
-- Token: header `typ` `application/at+jwt`: accepted.
-- Token: header `typ` `AT+JWT`: accepted.
-- Token: a token with a `jku` header causes no fetch from that URL.
-- Token: a token with an `x5u` header causes no fetch from that URL.
-- Token: a token signed by the key in its own `jwk` header: refused.
-- Token: a token signed by the key of the certificate in its own `x5c` header: refused.
-- Token, Answer: a redirect from the JWKS URL isn't followed: 503.
-- Answer: without the required scope: 403 with `insufficient_scope`.
-- Answer: JWKS unreachable and no keys cached: 503 with `Retry-After: 30`.
-- Answer: a JWKS without usable signing keys counts as unreachable.
-- Token: a leeway above 60 s stops Enterich at start.
+- D001 Token, Answer: wrong issuer: refused with 401.
+- D002 Token, Answer: wrong audience: refused with 401.
+- D003 Token, Answer: wrong client: refused with 401.
+- D004 Token, Answer: wrong subject: refused with 401.
+- D005 Token, Answer: wrong key: refused with 401.
+- D006 Token, Answer: claim `typ` ID: refused with 401.
+- D007 Token, Answer: claim `typ` Refresh: refused with 401.
+- D008 Token, Answer: claim `typ` ID under header `typ` `at+jwt`: refused with 401.
+- D009 Token, Answer: no access-token marker: refused with 401.
+- D010 Token, Answer: `azp` missing with no `client_id`: refused with 401.
+- D011 Token, Answer: `azp` and `client_id` differing: refused with 401.
+- D012 Token, Answer: an `azp` or `client_id` that isn't a string: refused with 401.
+- D013 Token, Answer: no `exp`: refused with 401.
+- D014 Token, Answer: no `iat`: refused with 401.
+- D015 Token, Answer: expired beyond the leeway: refused with 401.
+- D016 Token, Answer: `nbf` in the future beyond the leeway: refused with 401.
+- D017 Token, Answer: `iat` in the future beyond the leeway: refused with 401.
+- D018 Token, Answer: `alg` none: refused with 401.
+- D019 Token, Answer: HS256 keyed with the public key: refused with 401.
+- D020 Token, Answer: an asymmetric algorithm outside the configured list: refused with 401.
+- D021 Token: an algorithm other than the one the key names: refused.
+- D022 Token, Answer: unknown `kid`: refused with 401.
+- D023 Token, Answer: a `kid` with a newline: refused with 401.
+- D024 Token: a `kid` with a newline forges no log line.
+- D025 Token, Answer: not a JWT: refused with 401.
+- D026 Token, Answer: a 9 KiB token: refused with 401.
+- D027 Token: a token of exactly 8 KiB: accepted.
+- D028 Answer: no token: 401.
+- D029 Token: a token expired within the leeway: accepted.
+- D030 Token: `nbf` in the future within the leeway: accepted.
+- D031 Token: `iat` in the future within the leeway: accepted.
+- D032 Token: the client in `client_id` alone: accepted.
+- D033 Token: header `typ` `application/at+jwt`: accepted.
+- D034 Token: header `typ` `AT+JWT`: accepted.
+- D035 Token: a token with a `jku` header causes no fetch from that URL.
+- D036 Token: a token with an `x5u` header causes no fetch from that URL.
+- D037 Token: a token signed by the key in its own `jwk` header: refused.
+- D038 Token: a token signed by the key of the certificate in its own `x5c` header: refused.
+- D039 Token, Answer: a redirect from the JWKS URL isn't followed: 503.
+- D040 Answer: without the required scope: 403 with `insufficient_scope`.
+- D041 Answer: JWKS unreachable and no keys cached: 503 with `Retry-After: 30`.
+- D042 Answer: a JWKS without usable signing keys counts as unreachable.
+- D043 Token: a leeway above 60 s stops Enterich at start.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-002-PRS-NF002: Protected resource metadata
 
@@ -176,14 +176,13 @@ Out of scope: as [REQ-001's Intended Use](req-001-core.md#intended-use) says, is
 
 **Definition of Done**:
 
-- 401: A request without a token gets 401 whose `WWW-Authenticate` is `Bearer` with the metadata URL as `resource_metadata`.
-- 401: A request with a refused token gets the same `WWW-Authenticate`.
-- Metadata: The metadata has the four fields with the configured values.
-- Metadata: The metadata is served without a token at the well-known path of the configured resource URL, and at no other.
-- Metadata: The metadata is served with a garbage bearer token in the request.
-- Metadata: The metadata is served with a token while the JWKS is unreachable.
+- D044 401: A request without a token gets 401 whose `WWW-Authenticate` is `Bearer` with the metadata URL as `resource_metadata`.
+- D045 401: A request with a refused token gets the same `WWW-Authenticate`.
+- D046 Metadata: The metadata has the four fields with the configured values.
+- D047 Metadata: The metadata is served without a token at the well-known path of the configured resource URL, and at no other.
+- D048 Metadata: The metadata is served with a garbage bearer token in the request.
+- D049 Metadata: The metadata is served with a token while the JWKS is unreachable.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-002-PRS-NF003: MCP endpoint
 
@@ -197,19 +196,18 @@ Out of scope: as [REQ-001's Intended Use](req-001-core.md#intended-use) says, is
 
 **Definition of Done**:
 
-- Under revision 2025-06-18, POST `initialize` answers 200 with JSON.
-- Under revision 2025-06-18, POST `tools/list` answers 200 with JSON.
-- Under revision 2025-11-25, POST `initialize` answers 200 with JSON.
-- Under revision 2025-11-25, POST `tools/list` answers 200 with JSON.
-- Under revision 2026-07-28, a single `tools/list` exchange without `initialize` answers 200 with JSON.
-- GET with a garbage token answers 405 with `Allow: POST`.
-- DELETE with a garbage token answers 405 with `Allow: POST`.
-- OPTIONS with a garbage token answers 405 with `Allow: POST`.
-- The endpoint is served at exactly the path of the configured resource URL.
-- The path with a trailing slash answers 404.
-- Two requests to different Enterich processes behind one URL succeed in sequence without an MCP session.
+- D050 Under revision 2025-06-18, POST `initialize` answers 200 with JSON.
+- D051 Under revision 2025-06-18, POST `tools/list` answers 200 with JSON.
+- D052 Under revision 2025-11-25, POST `initialize` answers 200 with JSON.
+- D053 Under revision 2025-11-25, POST `tools/list` answers 200 with JSON.
+- D054 Under revision 2026-07-28, a single `tools/list` exchange without `initialize` answers 200 with JSON.
+- D055 GET with a garbage token answers 405 with `Allow: POST`.
+- D056 DELETE with a garbage token answers 405 with `Allow: POST`.
+- D057 OPTIONS with a garbage token answers 405 with `Allow: POST`.
+- D058 The endpoint is served at exactly the path of the configured resource URL.
+- D059 The path with a trailing slash answers 404.
+- D060 Two requests to different Enterich processes behind one URL succeed in sequence without an MCP session.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-002-PRS-NF004: No client-specific behaviour
 
@@ -222,13 +220,12 @@ Out of scope: as [REQ-001's Intended Use](req-001-core.md#intended-use) says, is
 
 **Definition of Done**:
 
-- No branch, Origin: Requests with three different Origin values and none get the same answer.
-- No branch: Requests with three different User-Agent values and none get the same answer.
-- No branch: Requests whose `clientInfo` names three different clients get the same answer.
-- No branch: No code path reads User-Agent for a decision (inspection)
-- No branch: No code path reads the client's name or version for a decision (inspection)
+- D061 No branch, Origin: Requests with three different Origin values and none get the same answer.
+- D062 No branch: Requests with three different User-Agent values and none get the same answer.
+- D063 No branch: Requests whose `clientInfo` names three different clients get the same answer.
+- D064 No branch: No code path reads User-Agent for a decision (inspection)
+- D065 No branch: No code path reads the client's name or version for a decision (inspection)
 - Verification: test and inspection.
-- Evidence: Enterich's test suite; code review at each release.
 
 #### REQ-002-PRS-NF005: Configuration from the environment
 
@@ -243,39 +240,38 @@ Out of scope: as [REQ-001's Intended Use](req-001-core.md#intended-use) says, is
 
 **Definition of Done**:
 
-- Start: Starting without each required variable stops Enterich with its name.
-- Start: Starting with several missing and invalid variables stops Enterich, naming each.
-- Start: An invalid URL stops Enterich with name and rule.
-- Start: An invalid leeway stops Enterich with name and rule.
-- Start: An invalid algorithm stops Enterich with name and rule.
-- Start: An invalid time zone stops Enterich with name and rule.
-- Start: An invalid operation name stops Enterich with name and rule.
-- Start: An empty list of operations stops Enterich with name and rule.
-- Start: An invalid limit of drafts per hour stops Enterich with name and rule.
-- Start: An empty scope list stops Enterich with name and rule.
-- Start: An invalid port stops Enterich with name and rule.
-- Start: An invalid log level stops Enterich with name and rule.
-- Start: An empty ERPNext Host stops Enterich with name and rule.
-- Start: An invalid ERPNext Host stops Enterich with name and rule.
-- Start, URLs: `http://id.example.com/…` as issuer URL stops Enterich.
-- Start, URLs: `http://id.example.com/…` as JWKS URL stops Enterich.
-- Start, URLs: A plain `http` resource URL to a host other than loopback stops Enterich.
-- URLs: Plain `http` resource, issuer and JWKS URLs to loopback hosts are taken.
-- Start, URLs: A resource URL with an upper-case scheme stops Enterich.
-- Start, URLs: A resource URL with an upper-case host stops Enterich.
-- Start, URLs: A resource URL with its scheme's default port stops Enterich.
-- Start, URLs: A resource URL whose path ends in a slash stops Enterich.
-- Start, URLs: `https://erp.example.com` as resource URL, without a path, stops Enterich.
-- Start, URLs: A resource URL with a query stops Enterich.
-- Start, URLs: A resource URL with a fragment stops Enterich.
-- Warnings: `http://erp.internal` as ERPNext URL starts Enterich with a warning in the `start` line.
-- Warnings: A plain `http` ERPNext URL to a loopback host starts Enterich without a warning.
-- Warnings: A variable `ENTERICH_TOOL` starts Enterich with a warning in the `start` line.
-- Start: The line for a configuration Enterich refuses doesn't contain the API secret.
-- Source: The configuration guide lists exactly the variables Enterich knows.
-- Source: Enterich reads every variable it knows and no other.
+- D066 Start: Starting without each required variable stops Enterich with its name.
+- D067 Start: Starting with several missing and invalid variables stops Enterich, naming each.
+- D068 Start: An invalid URL stops Enterich with name and rule.
+- D069 Start: An invalid leeway stops Enterich with name and rule.
+- D070 Start: An invalid algorithm stops Enterich with name and rule.
+- D071 Start: An invalid time zone stops Enterich with name and rule.
+- D072 Start: An invalid operation name stops Enterich with name and rule.
+- D073 Start: An empty list of operations stops Enterich with name and rule.
+- D074 Start: An invalid limit of drafts per hour stops Enterich with name and rule.
+- D075 Start: An empty scope list stops Enterich with name and rule.
+- D076 Start: An invalid port stops Enterich with name and rule.
+- D077 Start: An invalid log level stops Enterich with name and rule.
+- D078 Start: An empty ERPNext Host stops Enterich with name and rule.
+- D079 Start: An invalid ERPNext Host stops Enterich with name and rule.
+- D080 Start, URLs: `http://id.example.com/…` as issuer URL stops Enterich.
+- D081 Start, URLs: `http://id.example.com/…` as JWKS URL stops Enterich.
+- D082 Start, URLs: A plain `http` resource URL to a host other than loopback stops Enterich.
+- D083 URLs: Plain `http` resource, issuer and JWKS URLs to loopback hosts are taken.
+- D084 Start, URLs: A resource URL with an upper-case scheme stops Enterich.
+- D085 Start, URLs: A resource URL with an upper-case host stops Enterich.
+- D086 Start, URLs: A resource URL with its scheme's default port stops Enterich.
+- D087 Start, URLs: A resource URL whose path ends in a slash stops Enterich.
+- D088 Start, URLs: `https://erp.example.com` as resource URL, without a path, stops Enterich.
+- D089 Start, URLs: A resource URL with a query stops Enterich.
+- D090 Start, URLs: A resource URL with a fragment stops Enterich.
+- D091 Warnings: `http://erp.internal` as ERPNext URL starts Enterich with a warning in the `start` line.
+- D092 Warnings: A plain `http` ERPNext URL to a loopback host starts Enterich without a warning.
+- D093 Warnings: A variable `ENTERICH_TOOL` starts Enterich with a warning in the `start` line.
+- D094 Start: The line for a configuration Enterich refuses doesn't contain the API secret.
+- D095 Source: The configuration guide lists exactly the variables Enterich knows.
+- D096 Source: Enterich reads every variable it knows and no other.
 - Verification: test and inspection.
-- Evidence: Enterich's test suite; the configuration guide.
 
 #### REQ-002-PRS-NF006: One ERPNext credential
 
@@ -289,17 +285,16 @@ Out of scope: as [REQ-001's Intended Use](req-001-core.md#intended-use) says, is
 
 **Definition of Done**:
 
-- Calls: Every request the fake ERPNext receives carries `Authorization: token <key>:<secret>`.
-- Calls: Every request the fake ERPNext receives carries the configured Host.
-- Calls: Every request the fake ERPNext receives carries `Accept-Language: en`.
-- Calls: After an answer that sets a cookie, the next request carries none.
-- Redirects: A redirect from ERPNext ends as a refusal, not a second request.
-- Proxy: With `HTTPS_PROXY` and `HTTP_PROXY` set, requests still go directly to the configured URL.
-- Calls: On a site whose System Settings language is German, the General Ledger's `party_type` comes in English.
-- Calls: On a site whose System Settings language is German, ERPNext's error messages come in English.
-- Calls: On a site whose System Settings language is German, the remark ERPNext writes on a journal entry draft comes in English.
+- D097 Calls: Every request the fake ERPNext receives carries `Authorization: token <key>:<secret>`.
+- D098 Calls: Every request the fake ERPNext receives carries the configured Host.
+- D099 Calls: Every request the fake ERPNext receives carries `Accept-Language: en`.
+- D100 Calls: After an answer that sets a cookie, the next request carries none.
+- D101 Redirects: A redirect from ERPNext ends as a refusal, not a second request.
+- D102 Proxy: With `HTTPS_PROXY` and `HTTP_PROXY` set, requests still go directly to the configured URL.
+- D103 Calls: On a site whose System Settings language is German, the General Ledger's `party_type` comes in English.
+- D104 Calls: On a site whose System Settings language is German, ERPNext's error messages come in English.
+- D105 Calls: On a site whose System Settings language is German, the remark ERPNext writes on a journal entry draft comes in English.
 - Verification: test and inspection.
-- Evidence: Enterich's test suite; the end-to-end test against a real ERPNext v16 site.
 
 #### REQ-002-PRS-NF007: No authorization cache
 
@@ -312,12 +307,11 @@ Out of scope: as [REQ-001's Intended Use](req-001-core.md#intended-use) says, is
 
 **Definition of Done**:
 
-- No cache: After the fake ERPNext starts refusing the agent's key, the next operation fails with ERPNext's refusal.
-- No cache, JWKS: A token that was accepted is refused within 5 minutes after its key is removed from a JWKS that can be fetched.
-- JWKS: With the JWKS unreachable, tokens signed with cached keys are accepted until the cache is 5 minutes old.
-- JWKS: With the JWKS unreachable, tokens signed with cached keys are answered with 503 after the cache is 5 minutes old.
+- D106 No cache: After the fake ERPNext starts refusing the agent's key, the next operation fails with ERPNext's refusal.
+- D107 No cache, JWKS: A token that was accepted is refused within 5 minutes after its key is removed from a JWKS that can be fetched.
+- D108 JWKS: With the JWKS unreachable, tokens signed with cached keys are accepted until the cache is 5 minutes old.
+- D109 JWKS: With the JWKS unreachable, tokens signed with cached keys are answered with 503 after the cache is 5 minutes old.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-002-PRS-NF008: Log
 
@@ -339,42 +333,41 @@ Out of scope: as [REQ-001's Intended Use](req-001-core.md#intended-use) says, is
 
 **Definition of Done**:
 
-- Log: The start writes one `start` line to standard output with the fields of the table.
-- Log: A test that creates a draft finds one `operation` line with the operation, `sid`, the request's ID, the draft's number and the call ID the draft's comment names.
-- Log: A list writes one `operation` line with its arguments, `sub`, the number of rows, the number of ERPNext calls and both durations.
-- Log: A refused update finds one `operation` line with the refusal.
-- Log: Two operations have different call IDs.
-- Log: With a fake ERPNext that delays each answer, a create making three ERPNext calls logs 3 calls and an ERPNext duration of at least the three delays, within its total duration.
-- Log: A newline in an argument doesn't break the line.
-- Log: A quote in an argument doesn't break the line.
-- Log: A Unicode line separator (U+0085) in an argument doesn't break the line.
-- Log: A Unicode line separator (U+2028) in an argument doesn't break the line.
-- Log: A Unicode line separator (U+2029) in an argument doesn't break the line.
-- Log: A 10,000-character key is cut to 200 characters.
-- Log: A 10,000-character string in an argument is cut to 200 characters.
-- Log: A list of 10,000 items is cut to its first 100.
-- Log: An object of 10,000 members is cut to its first 100.
-- Log: A 10,000-character request ID is cut to 200 characters.
-- Log: An unexpected exception in an operation writes one `error` line with the operation, its call ID and the traceback, and one `operation` line with the same call ID.
-- Log: On an unexpected exception in an operation, the agent gets a tool error without the exception's text (REQ-001-PRS-F008).
-- Log: An unexpected exception outside an operation writes one `error` line with its type, message and traceback.
-- Log: A configuration Enterich refuses writes one `error` line with the problems.
-- Log: A line from the HTTP server is written as a `library` line with its logger and message.
-- Log: An exception a library logs is written with its type and traceback.
-- Log: Every line captured in a test run parses as JSON.
-- Log: Every line captured in a test run has a known event.
-- Level: With `ENTERICH_LOG_LEVEL=ERROR`, `start` lines are still written.
-- Level: With `ENTERICH_LOG_LEVEL=ERROR`, `rejection` lines are still written.
-- Level: With `ENTERICH_LOG_LEVEL=ERROR`, library lines below error are not written.
-- Log: A successful JWKS fetch writes one `jwks` line with the outcome and the number of keys.
-- Log: A JWKS fetch answered with a status other than 200 writes one `jwks` line naming the status.
-- Log: A JWKS over 1 MiB writes one `jwks` line with the reason `too large`.
-- Log: A JWKS without a list of keys writes one `jwks` line with the reason `no keys`.
-- Log: A JWKS without a usable signing key writes one `jwks` line with the reason `no usable signing keys`.
-- Log: A JWKS answer that arrives too slowly writes one `jwks` line with the reason `too slow`.
-- Log: A JWKS answer the JSON parser fails on writes one `jwks` line with the error's type.
+- D110 Log: The start writes one `start` line to standard output with the fields of the table.
+- D111 Log: A test that creates a draft finds one `operation` line with the operation, `sid`, the request's ID, the draft's number and the call ID the draft's comment names.
+- D112 Log: A list writes one `operation` line with its arguments, `sub`, the number of rows, the number of ERPNext calls and both durations.
+- D113 Log: A refused update finds one `operation` line with the refusal.
+- D114 Log: Two operations have different call IDs.
+- D115 Log: With a fake ERPNext that delays each answer, a create making three ERPNext calls logs 3 calls and an ERPNext duration of at least the three delays, within its total duration.
+- D116 Log: A newline in an argument doesn't break the line.
+- D117 Log: A quote in an argument doesn't break the line.
+- D118 Log: A Unicode line separator (U+0085) in an argument doesn't break the line.
+- D119 Log: A Unicode line separator (U+2028) in an argument doesn't break the line.
+- D120 Log: A Unicode line separator (U+2029) in an argument doesn't break the line.
+- D121 Log: A 10,000-character key is cut to 200 characters.
+- D122 Log: A 10,000-character string in an argument is cut to 200 characters.
+- D123 Log: A list of 10,000 items is cut to its first 100.
+- D124 Log: An object of 10,000 members is cut to its first 100.
+- D125 Log: A 10,000-character request ID is cut to 200 characters.
+- D126 Log: An unexpected exception in an operation writes one `error` line with the operation, its call ID and the traceback, and one `operation` line with the same call ID.
+- D127 Log: On an unexpected exception in an operation, the agent gets a tool error without the exception's text (REQ-001-PRS-F008).
+- D128 Log: An unexpected exception outside an operation writes one `error` line with its type, message and traceback.
+- D129 Log: A configuration Enterich refuses writes one `error` line with the problems.
+- D130 Log: A line from the HTTP server is written as a `library` line with its logger and message.
+- D131 Log: An exception a library logs is written with its type and traceback.
+- D132 Log: Every line captured in a test run parses as JSON.
+- D133 Log: Every line captured in a test run has a known event.
+- D134 Level: With `ENTERICH_LOG_LEVEL=ERROR`, `start` lines are still written.
+- D135 Level: With `ENTERICH_LOG_LEVEL=ERROR`, `rejection` lines are still written.
+- D136 Level: With `ENTERICH_LOG_LEVEL=ERROR`, library lines below error are not written.
+- D137 Log: A successful JWKS fetch writes one `jwks` line with the outcome and the number of keys.
+- D138 Log: A JWKS fetch answered with a status other than 200 writes one `jwks` line naming the status.
+- D139 Log: A JWKS over 1 MiB writes one `jwks` line with the reason `too large`.
+- D140 Log: A JWKS without a list of keys writes one `jwks` line with the reason `no keys`.
+- D141 Log: A JWKS without a usable signing key writes one `jwks` line with the reason `no usable signing keys`.
+- D142 Log: A JWKS answer that arrives too slowly writes one `jwks` line with the reason `too slow`.
+- D143 Log: A JWKS answer the JSON parser fails on writes one `jwks` line with the error's type.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-002-PRS-NF009: Rejection log
 
@@ -387,19 +380,18 @@ Out of scope: as [REQ-001's Intended Use](req-001-core.md#intended-use) says, is
 
 **Definition of Done**:
 
-- Rejections: 50 requests with a token for a person's subject produce 50 lines of at most 300 characters each, with the reason, `sub` and client.
-- Rejections: 50 requests with a token for a person's subject produce no ERPNext call.
-- Rejections: A refused token with a long `sub` and client of characters JSON escapes produces one line of at most 300 characters.
-- Rejections: A token with a bad signature produces a line without `sub` and client.
-- Rejections: A request without a token produces one line.
-- Rejections: A request with a missing scope produces one line.
-- Rejections: A request while no signing keys are available produces one line.
-- Rejections: A garbage bearer token sent to `/healthz` produces no `rejection` line.
-- Rejections: A garbage bearer token sent to the metadata path produces no `rejection` line.
-- JWKS: Five tokens with unknown `kid` within 30 s cause at most one JWKS fetch.
-- JWKS: Five tokens within 30 s after a failed fetch cause no further JWKS fetch.
+- D144 Rejections: 50 requests with a token for a person's subject produce 50 lines of at most 300 characters each, with the reason, `sub` and client.
+- D145 Rejections: 50 requests with a token for a person's subject produce no ERPNext call.
+- D146 Rejections: A refused token with a long `sub` and client of characters JSON escapes produces one line of at most 300 characters.
+- D147 Rejections: A token with a bad signature produces a line without `sub` and client.
+- D148 Rejections: A request without a token produces one line.
+- D149 Rejections: A request with a missing scope produces one line.
+- D150 Rejections: A request while no signing keys are available produces one line.
+- D151 Rejections: A garbage bearer token sent to `/healthz` produces no `rejection` line.
+- D152 Rejections: A garbage bearer token sent to the metadata path produces no `rejection` line.
+- D153 JWKS: Five tokens with unknown `kid` within 30 s cause at most one JWKS fetch.
+- D154 JWKS: Five tokens within 30 s after a failed fetch cause no further JWKS fetch.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-002-PRS-NF010: Nothing secret leaves Enterich
 
@@ -409,12 +401,11 @@ Out of scope: as [REQ-001's Intended Use](req-001-core.md#intended-use) says, is
 
 **Definition of Done**:
 
-- For every token case of REQ-002-PRS-NF001, neither the payload nor the signature segment of the token is in the captured log or the response.
-- An ERPNext refusal whose message contains the API key or the API secret reaches the agent without them.
-- An unexpected exception whose message contains the API key and the API secret is logged and answered without them.
-- A test run that calls every operation finds neither the API key, the API secret, nor the payload or signature segment of the token in the captured log or in any answer.
+- D155 For every token case of REQ-002-PRS-NF001, neither the payload nor the signature segment of the token is in the captured log or the response.
+- D156 An ERPNext refusal whose message contains the API key or the API secret reaches the agent without them.
+- D157 An unexpected exception whose message contains the API key and the API secret is logged and answered without them.
+- D158 A test run that calls every operation finds neither the API key, the API secret, nor the payload or signature segment of the token in the captured log or in any answer.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-002-PRS-NF011: Limits
 
@@ -430,21 +421,20 @@ Out of scope: as [REQ-001's Intended Use](req-001-core.md#intended-use) says, is
 
 **Definition of Done**:
 
-- Request body: A 2 MiB POST gets 413 before the token check.
-- Request body: A body of exactly 1 MiB is taken.
-- Request body: A body one byte over 1 MiB gets 413, whether its length is declared or only counted.
-- ERPNext response: A 20 MiB ERPNext response ends as a tool error.
-- ERPNext response: A response of exactly 10 MiB is read whole.
-- ERPNext call: The limit of an ERPNext call is 30 s.
-- ERPNext call: A fake ERPNext that doesn't answer within the limit of a call produces a tool error.
-- Operation: The limit of an operation is 60 s.
-- Operation: A create whose calls together exceed the limit of an operation before ERPNext answers its write ends with a tool error.
-- Operation: Once the draft is written, the comment gets what is left of the operation's time, and REQ-001-PRS-F015 says what the result carries.
-- JWKS fetch: The limits of a JWKS fetch are 15 s and 1 MiB.
-- JWKS fetch: A JWKS answer still arriving at the time limit counts as a failed fetch.
-- JWKS fetch: A JWKS one byte over the size limit counts as a failed fetch.
+- D159 Request body: A 2 MiB POST gets 413 before the token check.
+- D160 Request body: A body of exactly 1 MiB is taken.
+- D161 Request body: A body one byte over 1 MiB gets 413, whether its length is declared or only counted.
+- D162 ERPNext response: A 20 MiB ERPNext response ends as a tool error.
+- D163 ERPNext response: A response of exactly 10 MiB is read whole.
+- D164 ERPNext call: The limit of an ERPNext call is 30 s.
+- D165 ERPNext call: A fake ERPNext that doesn't answer within the limit of a call produces a tool error.
+- D166 Operation: The limit of an operation is 60 s.
+- D167 Operation: A create whose calls together exceed the limit of an operation before ERPNext answers its write ends with a tool error.
+- D168 Operation: Once the draft is written, the comment gets what is left of the operation's time, and REQ-001-PRS-F015 says what the result carries.
+- D169 JWKS fetch: The limits of a JWKS fetch are 15 s and 1 MiB.
+- D170 JWKS fetch: A JWKS answer still arriving at the time limit counts as a failed fetch.
+- D171 JWKS fetch: A JWKS one byte over the size limit counts as a failed fetch.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-002-PRS-NF012: Health endpoint
 
@@ -454,11 +444,10 @@ Out of scope: as [REQ-001's Intended Use](req-001-core.md#intended-use) says, is
 
 **Definition of Done**:
 
-- `GET /healthz` without a token answers 200 while the fake ERPNext and JWKS are down.
-- `GET /healthz` calls neither ERPNext nor the JWKS.
-- `HEAD /healthz` answers 200.
+- D172 `GET /healthz` without a token answers 200 while the fake ERPNext and JWKS are down.
+- D173 `GET /healthz` calls neither ERPNext nor the JWKS.
+- D174 `HEAD /healthz` answers 200.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-002-PRS-NF013: Rights listed and proven
 
@@ -468,20 +457,19 @@ Out of scope: as [REQ-001's Intended Use](req-001-core.md#intended-use) says, is
 
 **Definition of Done**:
 
-- Every operation of the area specs has its rights listed in its area spec's Rights section.
-- Where a row lists write only if creator (REQ-001 Terms), ERPNext refuses the agent user's key to change a draft a person created.
-- Where a row lists write only if creator (REQ-001 Terms), ERPNext refuses the agent user's key to discard a draft a person created.
-- Run as an agent user holding exactly the rights an operation's row lists, besides the rights ERPNext gives every desk user through the roles All and Desk User, the operation works.
-- With one listed right removed from an agent user holding the rights the area specs list, besides the rights ERPNext gives every desk user through the roles All and Desk User, the operations that need it are refused. Enterich's refusal of a list that lacks fields counts (REQ-001-PRS-F018): with another row's select or the roles All and Desk User, ERPNext answers `list_items` without read on Item, and `list_customers` without read on Customer, with fewer fields.
-- Without read on Address, `get_customer` answers without addresses (All's rule for a user's own addresses).
-- Without read on Address, `get_supplier` answers without addresses (All's rule for a user's own addresses).
-- Every field the configuration guide's site settings name exists on the pinned ERPNext.
-- The end-to-end site, on which every operation works, is set as the configuration guide says.
-- The end-to-end site's agent user has the configuration guide's User Permission on the company, and no other.
-- A switch among the configuration guide's site settings that closes an endpoint closes it to the agent user's key.
-- The settings the guides ask of the authorization server are those the token check requires, or they are marked as going beyond it (inspection)
+- D175 Every operation of the area specs has its rights listed in its area spec's Rights section.
+- D176 Where a row lists write only if creator (REQ-001 Terms), ERPNext refuses the agent user's key to change a draft a person created.
+- D177 Where a row lists write only if creator (REQ-001 Terms), ERPNext refuses the agent user's key to discard a draft a person created.
+- D178 Run as an agent user holding exactly the rights an operation's row lists, besides the rights ERPNext gives every desk user through the roles All and Desk User, the operation works.
+- D179 With one listed right removed from an agent user holding the rights the area specs list, besides the rights ERPNext gives every desk user through the roles All and Desk User, the operations that need it are refused. Enterich's refusal of a list that lacks fields counts (REQ-001-PRS-F018): with another row's select or the roles All and Desk User, ERPNext answers `list_items` without read on Item, and `list_customers` without read on Customer, with fewer fields.
+- D180 Without read on Address, `get_customer` answers without addresses (All's rule for a user's own addresses).
+- D181 Without read on Address, `get_supplier` answers without addresses (All's rule for a user's own addresses).
+- D182 Every field the configuration guide's site settings name exists on the pinned ERPNext.
+- D183 The end-to-end site, on which every operation works, is set as the configuration guide says.
+- D184 The end-to-end site's agent user has the configuration guide's User Permission on the company, and no other.
+- D185 A switch among the configuration guide's site settings that closes an endpoint closes it to the agent user's key.
+- D186 The settings the guides ask of the authorization server are those the token check requires, or they are marked as going beyond it (inspection)
 - Verification: inspection and test.
-- Evidence: the area specs' Rights sections; the configuration guide; the end-to-end test against a real ERPNext v16 site.
 
 #### REQ-002-PRS-NF014: Nothing of a deployment in the repository
 
@@ -495,13 +483,12 @@ Out of scope: as [REQ-001's Intended Use](req-001-core.md#intended-use) says, is
 
 **Definition of Done**:
 
-- Hosts, Email addresses: A check over every tracked file finds no host in a URL and no email address that isn't allowed.
-- Deployment, Hosts: A company's host in a URL, planted in a file, fails the check, which names the file, the line and the host.
-- Deployment, Email addresses: An email address at a company's domain, planted in a file, fails the check, which names the file, the line and the address.
-- Hosts: Reserved example and test names, and addresses that aren't public, pass.
-- Hosts: A new public host passes only with an entry on the list.
+- D187 Hosts, Email addresses: A check over every tracked file finds no host in a URL and no email address that isn't allowed.
+- D188 Deployment, Hosts: A company's host in a URL, planted in a file, fails the check, which names the file, the line and the host.
+- D189 Deployment, Email addresses: An email address at a company's domain, planted in a file, fails the check, which names the file, the line and the address.
+- D190 Hosts: Reserved example and test names, and addresses that aren't public, pass.
+- D191 Hosts: A new public host passes only with an entry on the list.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 ## Acceptance Criteria Summary
 

@@ -16,6 +16,7 @@ def capture() -> io.StringIO:
     return stream
 
 
+# REQ-002-D116, REQ-002-D117
 def test_an_event_is_one_json_line() -> None:
     stream = capture()
     log.event("operation", operation="get_item", arguments={"item_code": 'A"\n{"event":"x"}'})
@@ -28,6 +29,7 @@ def test_an_event_is_one_json_line() -> None:
     assert line["time"].endswith("+00:00")
 
 
+# REQ-002-D118, REQ-002-D119, REQ-002-D120
 @pytest.mark.parametrize("separator", ["\x85", "\u2028", "\u2029"])
 def test_a_unicode_line_separator_stays_inside_the_line(separator: str) -> None:
     # Readers that split on Unicode line boundaries, Python's splitlines among them,
@@ -39,6 +41,7 @@ def test_a_unicode_line_separator_stays_inside_the_line(separator: str) -> None:
     assert json.loads(lines[0])["arguments"] == {"item_code": f"A{separator}B"}
 
 
+# REQ-002-D130
 def test_library_lines_are_json_too() -> None:
     stream = capture()
     logging.getLogger("uvicorn.error").warning("something %s", "odd")
@@ -63,6 +66,7 @@ def fail(message: str = "boom") -> None:
     raise RuntimeError(message)
 
 
+# REQ-002-D131
 def test_exceptions_keep_their_type() -> None:
     stream = capture()
     try:

@@ -100,24 +100,39 @@ async def test_a_scope_that_is_not_a_string_grants_no_scopes(
 @pytest.mark.parametrize(
     ("overrides", "reason"),
     [
+        # REQ-002-D001
         ({"iss": "https://id.example.com/realms/other"}, "wrong issuer"),
+        # REQ-002-D002
         ({"aud": "https://erp.example.com/other"}, "wrong audience"),
         ({"aud": "https://erp.example.com/mcp/"}, "wrong audience"),
+        # REQ-002-D003
         ({"azp": "another-client"}, "wrong client"),
+        # REQ-002-D004
         ({"sub": "00000000-0000-0000-0000-000000000002"}, "wrong subject"),
+        # REQ-002-D006
         ({"typ": "ID"}, "not an access token"),
+        # REQ-002-D007
         ({"typ": "Refresh"}, "not an access token"),
+        # REQ-002-D009
         ({"typ": None}, "not an access token"),
+        # REQ-002-D010
         ({"azp": None}, "wrong client"),
+        # REQ-002-D011
         ({"azp": CLIENT_ID, "client_id": "another-client"}, "azp and client_id differ"),
         # REQ-002-PRS-NF001: a claim present but not a string names no client
+        # REQ-002-D012
         ({"azp": 123, "client_id": CLIENT_ID}, "wrong client"),
         ({"client_id": 123}, "wrong client"),
+        # REQ-002-D015
         ({"exp": Rel(-LEEWAY - 10)}, "expired"),
+        # REQ-002-D016
         ({"nbf": Rel(LEEWAY + 10)}, "not yet valid"),
+        # REQ-002-D017
         ({"iat": Rel(LEEWAY + 10)}, "not yet valid"),
         ({"sub": None}, "missing claim"),
+        # REQ-002-D014
         ({"iat": None}, "missing claim"),
+        # REQ-002-D013
         ({"exp": None}, "missing claim"),
     ],
 )
@@ -138,6 +153,7 @@ async def test_signature_valid_refusals_carry_subject_and_client(
     assert (found.subject, found.client) == ("person", CLIENT_ID)
 
 
+# REQ-002-D005
 async def test_signature_invalid_refusals_carry_nothing_unsigned(jwks: FakeJwks) -> None:
     stranger = rsa_signer("key-1", key=1)  # same kid, another key
     v = verifier(jwks)
@@ -150,8 +166,11 @@ async def test_signature_invalid_refusals_carry_nothing_unsigned(jwks: FakeJwks)
 @pytest.mark.parametrize(
     "overrides",
     [
+        # REQ-002-D029
         {"exp": Rel(-LEEWAY + 10)},
+        # REQ-002-D030
         {"nbf": Rel(LEEWAY - 10)},
+        # REQ-002-D031
         {"iat": Rel(LEEWAY - 10)},
     ],
 )
@@ -162,6 +181,7 @@ async def test_times_within_the_leeway_are_accepted(
     assert await v.verify_token(token(signer, **at_runtime(overrides))) is not None
 
 
+# REQ-002-D033, REQ-002-D034
 @pytest.mark.parametrize("typ", ["at+jwt", "application/at+jwt", "AT+JWT"])
 async def test_the_header_typ_marks_an_access_token(
     jwks: FakeJwks, signer: Signer, typ: str
@@ -169,6 +189,7 @@ async def test_the_header_typ_marks_an_access_token(
     assert await verifier(jwks).verify_token(token(signer, {"typ": typ}, typ=None)) is not None
 
 
+# REQ-002-D008
 @pytest.mark.parametrize("claim", ["ID", "Refresh"])
 async def test_a_claim_typ_other_than_bearer_is_refused_even_with_the_header(
     jwks: FakeJwks, signer: Signer, claim: str
@@ -185,6 +206,7 @@ async def test_a_key_without_alg_verifies_every_configured_algorithm(signer: Sig
     assert await verifier(jwks, s).verify_token(token(ps)) is not None
 
 
+# REQ-002-D021
 async def test_a_key_is_used_only_with_the_algorithm_it_names(signer: Signer) -> None:
     named = {**signer.jwk(), "alg": "RS256"}
     jwks = FakeJwks([], extra_keys=[named])
@@ -215,16 +237,19 @@ async def test_a_key_without_alg_is_refused_for_an_algorithm_of_another_key_type
     assert await refusal(verifier(jwks, s), token(signer)) == "algorithm not the key's"
 
 
+# REQ-002-D032
 async def test_client_id_counts_when_azp_is_absent(jwks: FakeJwks, signer: Signer) -> None:
     t = token(signer, azp=None, client_id=CLIENT_ID)
     assert await verifier(jwks).verify_token(t) is not None
 
 
+# REQ-002-D018
 async def test_alg_none_is_refused(jwks: FakeJwks, signer: Signer) -> None:
     t = f"{b64({'alg': 'none', 'kid': signer.kid})}.{b64({'sub': SUBJECT})}."
     assert await refusal(verifier(jwks), t) == "algorithm not allowed"
 
 
+# REQ-002-D019
 async def test_hs256_keyed_with_the_public_key_is_refused(jwks: FakeJwks, signer: Signer) -> None:
     pem = signer.key.public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo)
     signing_input = f"{b64({'alg': 'HS256', 'kid': signer.kid})}.{b64(claims())}"
@@ -233,6 +258,7 @@ async def test_hs256_keyed_with_the_public_key_is_refused(jwks: FakeJwks, signer
     assert await refusal(verifier(jwks), t) == "algorithm not allowed"
 
 
+# REQ-002-D020
 async def test_an_algorithm_outside_the_configured_list_is_refused(jwks: FakeJwks) -> None:
     ec = ec_signer()
     jwks.signers.append(ec)
@@ -241,21 +267,25 @@ async def test_an_algorithm_outside_the_configured_list_is_refused(jwks: FakeJwk
     assert await verifier(jwks, s).verify_token(token(ec)) is not None
 
 
+# REQ-002-D022
 async def test_unknown_kid_is_refused(jwks: FakeJwks) -> None:
     other = rsa_signer("key-2", key=1)
     assert await refusal(verifier(jwks), token(other)) == "unknown key"
 
 
+# REQ-002-D023
 async def test_a_kid_with_a_newline_is_refused(jwks: FakeJwks) -> None:
     other = rsa_signer('x"\n{"event":"start"}', key=1)
     assert await refusal(verifier(jwks), token(other)) == "unknown key"
 
 
+# REQ-002-D025
 @pytest.mark.parametrize("t", ["", "garbage", "a.b.c", "a.b"])
 async def test_a_non_jwt_is_refused(jwks: FakeJwks, t: str) -> None:
     assert await refusal(verifier(jwks), t) == "not a JWT"
 
 
+# REQ-002-D026
 async def test_a_9_kib_token_is_refused(jwks: FakeJwks, signer: Signer) -> None:
     t = token(signer, padding="x" * 9 * 1024)
     assert await refusal(verifier(jwks), t) == "token too long"
@@ -274,12 +304,14 @@ def token_of_length(signer: Signer, length: int) -> str:
     raise AssertionError(f"no token of {length} characters")
 
 
+# REQ-002-D027
 async def test_a_token_of_exactly_8_kib_is_accepted(jwks: FakeJwks, signer: Signer) -> None:
     t = token_of_length(signer, 8 * 1024)
     assert await verifier(jwks).verify_token(t) is not None
     assert await refusal(verifier(jwks), t + "x") == "token too long"
 
 
+# REQ-002-D035, REQ-002-D036
 @pytest.mark.parametrize("header", ["jku", "x5u"])
 async def test_a_header_naming_a_url_of_keys_causes_no_fetch(
     jwks: FakeJwks, signer: Signer, header: str
@@ -307,6 +339,7 @@ def certificate(signer: Signer) -> str:
     return base64.b64encode(signed.public_bytes(Encoding.DER)).decode()
 
 
+# REQ-002-D037, REQ-002-D038
 @pytest.mark.parametrize("header", ["jwk", "x5c"])
 async def test_a_key_embedded_in_the_header_is_not_used(jwks: FakeJwks, header: str) -> None:
     attacker = rsa_signer("key-1", key=1)
@@ -361,6 +394,7 @@ async def test_jwks_is_cached_for_5_minutes(jwks: FakeJwks, signer: Signer) -> N
     assert jwks.fetches == 2
 
 
+# REQ-002-D107
 async def test_a_removed_key_stops_working_within_5_minutes(jwks: FakeJwks, signer: Signer) -> None:
     clock = Clock()
     v = verifier(jwks, clock=clock)
@@ -370,6 +404,7 @@ async def test_a_removed_key_stops_working_within_5_minutes(jwks: FakeJwks, sign
     assert await refusal(v, token(signer)) == "unknown key"
 
 
+# REQ-002-D153
 async def test_unknown_kids_refetch_at_most_once_in_30_s(jwks: FakeJwks, signer: Signer) -> None:
     clock = Clock()
     v = verifier(jwks, clock=clock)
@@ -397,6 +432,7 @@ async def test_unreachable_jwks_without_keys_raises(jwks: FakeJwks, signer: Sign
         await verifier(jwks).verify_token(token(signer))
 
 
+# REQ-002-D108, REQ-002-D109
 async def test_cached_keys_work_until_5_minutes_then_503(jwks: FakeJwks, signer: Signer) -> None:
     clock = Clock()
     v = verifier(jwks, clock=clock)
@@ -409,6 +445,7 @@ async def test_cached_keys_work_until_5_minutes_then_503(jwks: FakeJwks, signer:
         await v.verify_token(token(signer))
 
 
+# REQ-002-D137
 async def test_each_jwks_fetch_logs_its_outcome_and_keys(
     jwks: FakeJwks, signer: Signer, logs: Logs
 ) -> None:
@@ -430,6 +467,7 @@ async def test_each_jwks_fetch_logs_its_outcome_and_keys(
     ]
 
 
+# REQ-002-D138, REQ-002-D139, REQ-002-D140, REQ-002-D141, REQ-002-D143
 @pytest.mark.parametrize(
     ("response", "reason"),
     [
@@ -461,6 +499,7 @@ async def test_a_failed_jwks_fetch_logs_why(
     assert (line["outcome"], line["reason"]) == ("failed", reason)
 
 
+# REQ-002-D042
 @pytest.mark.parametrize("keys", [[], [{"kty": "RSA", "kid": "broken", "n": "x", "e": "AQAB"}]])
 async def test_a_jwks_without_usable_keys_counts_as_unavailable(
     signer: Signer, keys: list[dict[str, Any]]
@@ -502,11 +541,13 @@ class Trickle(httpx2.AsyncByteStream):
             yield b" "
 
 
+# REQ-002-D169
 def test_the_limits_of_a_jwks_fetch_are_those_of_the_spec() -> None:
     assert auth.JWKS_FETCH_TIMEOUT == 15
     assert auth.MAX_JWKS_BYTES == 1024 * 1024
 
 
+# REQ-002-D142, REQ-002-D170
 async def test_a_jwks_still_arriving_after_the_limit_counts_as_unavailable(
     signer: Signer, logs: Logs, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -540,6 +581,7 @@ async def test_a_jwks_of_1_mib_in_chunks_is_read_whole(signer: Signer) -> None:
     assert await v.verify_token(token(signer)) is not None
 
 
+# REQ-002-D171
 async def test_a_jwks_over_1_mib_counts_as_unavailable(signer: Signer, logs: Logs) -> None:
     v = Verifier(settings(), chunked_jwks(signer, MAX_JWKS_BYTES + 1))
     with pytest.raises(KeysUnavailable):
@@ -586,6 +628,7 @@ async def test_a_slow_fetch_doesnt_hold_up_known_keys(signer: Signer) -> None:
         release.set()
 
 
+# REQ-002-D154
 async def test_an_outage_is_retried_at_most_every_30_s(jwks: FakeJwks, signer: Signer) -> None:
     clock = Clock()
     jwks.down = True

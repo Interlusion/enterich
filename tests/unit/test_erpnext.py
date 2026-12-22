@@ -31,11 +31,13 @@ async def failure(fake: FakeErpnext, status: int, body: object) -> str:
     return str(caught.value)
 
 
+# REQ-002-D164
 def test_the_limits_are_those_of_the_spec() -> None:
     assert erpnext.CALL_TIMEOUT == 30
     assert erpnext.MAX_RESPONSE_BYTES == 10 * 1024 * 1024
 
 
+# REQ-002-D097, REQ-002-D098, REQ-002-D099
 async def test_every_call_carries_the_agent_key_the_host_and_english(fake: FakeErpnext) -> None:
     client = Erpnext(settings(erpnext_host="erp.internal"), fake.transport())
     await client.get_doc("Item", "SKU-1")
@@ -54,6 +56,7 @@ async def test_the_host_defaults_to_the_url_host(fake: FakeErpnext) -> None:
     assert fake.received[0].headers["host"] == "127.0.0.1:8080"
 
 
+# REQ-002-D100
 async def test_cookies_from_erpnext_are_never_sent_back(fake: FakeErpnext) -> None:
     fake.set_cookie = True
     client = Erpnext(settings(), fake.transport())
@@ -62,6 +65,7 @@ async def test_cookies_from_erpnext_are_never_sent_back(fake: FakeErpnext) -> No
     assert "cookie" not in fake.received[1].headers
 
 
+# REQ-002-D101
 async def test_a_redirect_is_a_refusal_not_a_second_request(fake: FakeErpnext) -> None:
     fake.redirect = True
     with pytest.raises(ErpnextError, match="redirect"):
@@ -101,6 +105,7 @@ async def local_erpnext() -> AsyncIterator[int]:
         tg.cancel_scope.cancel()
 
 
+# REQ-002-D102
 async def test_proxy_settings_in_the_environment_are_ignored(
     local_erpnext: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -145,6 +150,7 @@ async def test_the_call_timeout_is_the_only_time_limit(fake: FakeErpnext) -> Non
     assert timeouts == [{"connect": None, "read": None, "write": None, "pool": None}]
 
 
+# REQ-002-D162
 async def test_a_response_over_10_mib_is_refused(fake: FakeErpnext) -> None:
     fake.huge_response = True
     with pytest.raises(ErpnextError, match="10 MiB"):
@@ -166,6 +172,7 @@ def chunked(body: bytes) -> httpx2.MockTransport:
     return httpx2.MockTransport(lambda _: httpx2.Response(200, stream=Chunked(body)))
 
 
+# REQ-002-D163
 async def test_a_response_of_exactly_10_mib_in_many_chunks_is_read_whole() -> None:
     head, tail = b'{"message": {"name": "SKU-1", "description": "', b'"}}'
     padding = b"x" * (erpnext.MAX_RESPONSE_BYTES - len(head) - len(tail))
@@ -496,6 +503,7 @@ async def test_empty_fields_and_child_fields_without_rows_pass(fake: FakeErpnext
 PREFIX_401 = "ERPNext refused the request (401 AuthenticationError). ERPNext's message: "
 
 
+# REQ-002-D156
 @pytest.mark.parametrize(
     "message",
     [

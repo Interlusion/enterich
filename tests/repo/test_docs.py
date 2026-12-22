@@ -191,6 +191,7 @@ def test_the_guides_required_and_default_columns_are_what_enterich_does(
         assert default == f"`{shown(getattr(settings, name.lower()))}`"
 
 
+# REQ-002-D095
 def test_the_guide_has_one_row_for_each_variable() -> None:
     names = [name for name, _, _ in variables()]
     assert sorted(names) == sorted(KNOWN)

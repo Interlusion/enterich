@@ -704,6 +704,7 @@ def test_without_tax_rows_the_tax_summary_is_empty(mcp: Session, erp: FakeErpnex
 # The draft's origin (REQ-001-PRS-F015, REQ-002-PRS-NF008)
 
 
+# REQ-002-D111
 def test_a_create_leaves_its_origin_on_the_draft(
     mcp: Session, erp: FakeErpnext, logs: Logs
 ) -> None:
@@ -745,6 +746,7 @@ def test_the_origin_comes_before_the_warnings(mcp: Session, erp: FakeErpnext, lo
     )
 
 
+# REQ-002-D114
 def test_each_operation_has_its_own_call(mcp: Session, logs: Logs) -> None:
     create(mcp)
     mcp.call("list_customers")
@@ -756,6 +758,7 @@ def test_each_operation_has_its_own_call(mcp: Session, logs: Logs) -> None:
     )
 
 
+# REQ-002-D115
 def test_the_line_counts_the_erpnext_calls_and_their_time(
     mcp: Session, erp: FakeErpnext, logs: Logs
 ) -> None:
@@ -771,6 +774,7 @@ def test_the_line_counts_the_erpnext_calls_and_their_time(
     assert 0.3 <= line["erpnext_duration"] <= line["duration"] < 1.0
 
 
+# REQ-002-D113
 def test_a_refused_write_leaves_no_comment(mcp: Session, erp: FakeErpnext, logs: Logs) -> None:
     assert create(mcp, customer="CUST-9999").error
     refused = update(mcp, modified="2026-10-28 10:00:00.000000", remarks="x")
@@ -920,6 +924,7 @@ def test_a_result_that_cant_be_written_still_returns_the_draft(
     assert len(logs.events("error")) == 1
 
 
+# REQ-002-D168
 def test_the_comment_stays_within_the_operation_time(
     mcp: Session, erp: FakeErpnext, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -954,6 +959,7 @@ def test_a_comment_erpnext_answers_too_late_may_be_missing(
     ]
 
 
+# REQ-002-D167
 def test_a_create_whose_calls_together_exceed_the_operation_time_is_a_tool_error(
     mcp: Session, erp: FakeErpnext, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -979,6 +985,7 @@ def test_an_argument_outside_the_schema_is_refused_whatever_its_name(
     assert line["arguments"][name] == "x"
 
 
+# REQ-002-D125
 def test_a_long_request_id_is_cut_in_the_log(mcp: Session, logs: Logs) -> None:
     mcp.call("list_customers", request_id="r" * 10_000)
     [line] = logs.events("operation")

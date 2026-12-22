@@ -399,6 +399,7 @@ def test_enterich_tools_limits_what_is_offered(
     assert erp.received == []
 
 
+# REQ-002-D112
 def test_each_operation_writes_one_line(mcp: Session, logs: Logs) -> None:
     mcp.call("list_items", {"search": "SKU"})
     mcp.call("get_item", {"item_code": "../x"})
@@ -415,6 +416,7 @@ def test_each_operation_writes_one_line(mcp: Session, logs: Logs) -> None:
     assert refused["erpnext_calls"] == 0
 
 
+# REQ-002-D106
 def test_a_key_erpnext_stops_accepting_fails_the_next_operation(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -430,6 +432,7 @@ def test_a_key_erpnext_stops_accepting_fails_the_next_operation(
     assert erp.received[-1].path == "/api/method/frappe.client.get"
 
 
+# REQ-002-D166
 def test_an_operation_ends_after_the_operation_timeout(
     mcp: Session, erp: FakeErpnext, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -442,6 +445,7 @@ def test_an_operation_ends_after_the_operation_timeout(
     assert "longer than" in result.text
 
 
+# REQ-002-D165
 def test_a_slow_erpnext_call_ends_as_a_tool_error(
     mcp: Session, erp: FakeErpnext, monkeypatch: pytest.MonkeyPatch
 ) -> None:

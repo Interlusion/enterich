@@ -38,6 +38,7 @@ def test_an_unexpected_exception_is_logged_as_error_and_answered_500() -> None:
     assert errors[0]["message"] == "inner failure"
 
 
+# REQ-002-D128
 def test_the_error_line_carries_the_traceback_and_is_written_once() -> None:
     async def raw(scope: Scope, receive: Receive, send: Send) -> None:
         raise RuntimeError("raw failure")
@@ -206,6 +207,7 @@ async def test_the_413_names_the_body_limit_as_set(monkeypatch: pytest.MonkeyPat
     assert json.loads(body) == {"error": "request body over 2 MiB"}
 
 
+# REQ-002-D160, REQ-002-D161
 @pytest.mark.anyio
 @pytest.mark.parametrize("declared", [True, False], ids=["content-length", "parts"])
 @pytest.mark.parametrize("size", [1024 * 1024, 1024 * 1024 + 1], ids=["1-mib", "one-byte-more"])
@@ -233,6 +235,7 @@ def test_healthz_allows_only_get_and_head(method: str) -> None:
     assert response.headers["allow"] == "GET, HEAD"
 
 
+# REQ-002-D174
 def test_healthz_answers_head_as_it_answers_get() -> None:
     # REQ-002-PRS-NF012: HEAD is in the Allow header above, so it gets the 200 that GET gets.
     assert wrapped().head("/healthz").status_code == 200
