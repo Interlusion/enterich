@@ -273,7 +273,7 @@ def test_a_create_returns_the_draft(mcp: Session, erp: FakeErpnext) -> None:
     assert result["warnings"] == []
 
 
-# REQ-004-D052
+# REQ-004-D052, REQ-005-D090
 @pytest.mark.parametrize("side", ["sales", "purchase"])
 def test_a_return_create_returns_exactly_the_catalogued_fields(
     mcp: Session, erp: FakeErpnext, side: str
@@ -1362,6 +1362,38 @@ def test_a_debit_note_with_a_known_number_is_a_duplicate(
     ]
 
 
+OTHER_BILLS = [
+    # REQ-005-D085, REQ-005-D088
+    pytest.param({"docstatus": 2, "status": "Cancelled"}, id="cancelled"),
+    # REQ-005-D086, REQ-005-D094
+    pytest.param({"supplier": "SUPP-0002"}, id="another supplier's"),
+    # REQ-005-D087, REQ-005-D095
+    pytest.param({"company": "Other AG"}, id="another company's"),
+]
+
+
+@pytest.mark.parametrize("recorded", OTHER_BILLS)
+def test_a_debit_note_with_another_bills_number_goes_through(
+    mcp: Session, erp: FakeErpnext, recorded: dict[str, Any]
+) -> None:
+    erp.docs["Purchase Invoice"].pop(PURCHASE_DRAFT)
+    credit_note(erp, **recorded)
+    items = [{"item_code": "SKU-1", "qty": 1}]
+    result = create(mcp, "create_draft_purchase_return", items=items, bill_no="CN-77")
+    assert not result.error, result.text
+    assert result.data["warnings"] == []
+
+
+@pytest.mark.parametrize("recorded", OTHER_BILLS)
+def test_a_debit_note_update_with_another_bills_number_doesnt_warn(
+    mcp: Session, erp: FakeErpnext, recorded: dict[str, Any]
+) -> None:
+    credit_note(erp, **recorded)
+    result = update(mcp, "update_draft_purchase_return", bill_no="CN-77")
+    assert not result.error, result.text
+    assert result.data["warnings"] == []
+
+
 # REQ-005-D074
 def test_a_debit_note_matching_twice_is_refused_naming_both(mcp: Session, erp: FakeErpnext) -> None:
     # REQ-005-PRS-F009, REQ-001-PRS-F005: the refusal names every match, not the first alone
@@ -1397,8 +1429,12 @@ def test_a_debit_note_with_a_known_number_is_created_when_allowed(
     assert warning == BY_BILL.warning("ACC-PINV-2026-00009")
 
 
-# REQ-005-D075, REQ-005-D076
-@pytest.mark.parametrize("recorded", RECORDED, ids=["draft", "submitted"])
+# REQ-005-D075, REQ-005-D076, REQ-005-D089
+@pytest.mark.parametrize(
+    "recorded",
+    [*RECORDED, {"docstatus": 1, "status": "Return", "is_return": 1}],
+    ids=["draft", "submitted", "return"],
+)
 def test_a_debit_note_update_with_a_known_number_warns(
     mcp: Session, erp: FakeErpnext, recorded: dict[str, Any]
 ) -> None:

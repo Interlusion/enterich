@@ -351,7 +351,7 @@ def _dicts(rows: list[Any]) -> list[Record]:
     return [cast("Record", r) for r in rows if isinstance(r, dict)]
 
 
-# REQ-004-D021
+# REQ-004-D021, REQ-005-D019
 def test_the_fakes_report_rows_are_erpnexts(site: Site, seeded: Seed) -> None:
     """Each report Enterich runs, with the filters it sends: the rows the fake serves against
     the site's, the summary and total rows that Enterich finds by their place among them."""

@@ -83,6 +83,7 @@ def erp(erpnext: FakeErpnext) -> FakeErpnext:
 
 # REQ-001-D001, REQ-001-D237
 # REQ-005-D001, REQ-005-D002
+# REQ-005-D003
 def test_list_suppliers_sends_exactly_the_catalogued_call(mcp: Session, erp: FakeErpnext) -> None:
     result = mcp.call("list_suppliers", {"search": "0001"}).data
     [call] = erp.received
@@ -422,6 +423,7 @@ def test_another_companys_purchase_invoice_answers_as_unknown(mcp: Session) -> N
 
 # REQ-001-D001, REQ-001-D045
 # REQ-005-D011, REQ-005-D012, REQ-005-D014
+# REQ-005-D013
 def test_only_purchase_templates_are_listed(mcp: Session, erp: FakeErpnext) -> None:
     result = mcp.call("list_purchase_tax_templates").data
     [call] = erp.received
@@ -497,6 +499,7 @@ def test_the_payables_call_carries_the_given_inputs(mcp: Session, erp: FakeErpne
 
 # REQ-001-D237
 # REQ-005-D017
+# REQ-005-D091
 def test_payables_rows_carry_the_supplier_invoice(mcp: Session, erp: FakeErpnext) -> None:
     erp.reports["Accounts Payable"] = [
         payable("ACC-PINV-2026-00001", 238.0),
