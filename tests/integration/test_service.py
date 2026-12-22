@@ -27,7 +27,7 @@ from enterich.tools import names
 from tests.conftest import Logs
 from tests.fakes.erpnext import FakeErpnext
 from tests.fakes.jwks import FakeJwks, Signer, claims, rsa_signer, token
-from tests.fakes.settings import API_KEY, API_SECRET, ISSUER, RESOURCE_URL, settings
+from tests.fakes.settings import API_KEY, API_SECRET, CLIENT_ID, ISSUER, RESOURCE_URL, settings
 from tests.integration.mcp import ACCEPT, BASE, METADATA, VERSION, bearer, client
 
 
@@ -35,7 +35,7 @@ def offered(answer: Any) -> list[str]:
     return sorted(tool["name"] for tool in answer["result"]["tools"])
 
 
-def initialize(c: TestClient, t: str, version: str, path: str = "/mcp") -> Any:
+def initialize(c: TestClient, t: str, version: str, path: str = "/mcp", name: str = "test") -> Any:
     return c.post(
         path,
         headers=bearer(t),
@@ -46,20 +46,20 @@ def initialize(c: TestClient, t: str, version: str, path: str = "/mcp") -> Any:
             "params": {
                 "protocolVersion": version,
                 "capabilities": {},
-                "clientInfo": {"name": "test", "version": "0"},
+                "clientInfo": {"name": name, "version": "0"},
             },
         },
     )
 
 
-def list_tools(c: TestClient, t: str, version: str, path: str = "/mcp") -> Any:
+def list_tools(c: TestClient, t: str, version: str, path: str = "/mcp", name: str = "test") -> Any:
     params: dict[str, Any] = {}
     headers = {**bearer(t), "mcp-protocol-version": version}
     if version == "2026-07-28":
         headers["mcp-method"] = "tools/list"
         params["_meta"] = {
             "io.modelcontextprotocol/protocolVersion": version,
-            "io.modelcontextprotocol/clientInfo": {"name": "test", "version": "0"},
+            "io.modelcontextprotocol/clientInfo": {"name": name, "version": "0"},
             "io.modelcontextprotocol/clientCapabilities": {},
         }
     return c.post(
@@ -118,6 +118,37 @@ def test_the_origin_header_changes_nothing(
     assert offered(bodies[0]) == list(names())
 
 
+def test_the_user_agent_changes_nothing(jwks: FakeJwks, signer: Signer, logs: Logs) -> None:
+    t = token(signer)
+    bodies: list[Any] = []
+    with client(jwks) as c:
+        for agent in ["claude-code/2.0", "python-httpx/0.28", "Mozilla/5.0", None]:
+            request = c.build_request(
+                "POST",
+                "/mcp",
+                headers={**bearer(t), "mcp-protocol-version": VERSION},
+                json={"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
+            )
+            del request.headers["user-agent"]  # the test client's own
+            if agent is not None:
+                request.headers["user-agent"] = agent
+            response = c.send(request)
+            assert response.status_code == 200
+            bodies.append(response.json())
+    assert all(body == bodies[0] for body in bodies)
+    assert offered(bodies[0]) == list(names())
+
+
+def test_the_clients_own_name_changes_nothing(jwks: FakeJwks, signer: Signer, logs: Logs) -> None:
+    t = token(signer)
+    with client(jwks) as c:
+        started = [initialize(c, t, VERSION, name=n) for n in ("claude-ai", "other", "")]
+        listed = [list_tools(c, t, "2026-07-28", name=n) for n in ("claude-ai", "other", "")]
+    for answers in (started, listed):
+        assert [a.status_code for a in answers] == [200] * 3
+        assert all(a.json() == answers[0].json() for a in answers)
+
+
 def test_no_session_state_between_processes(jwks: FakeJwks, signer: Signer, logs: Logs) -> None:
     t = token(signer)
     with client(jwks) as first, client(jwks) as second:
@@ -169,6 +200,17 @@ def test_missing_token_gets_401_with_the_metadata_pointer(jwks: FakeJwks, logs: 
     assert [(r["level"], r["status"], r["reason"]) for r in logs.events("rejection")] == [
         ("warning", 401, "no bearer token")
     ]
+
+
+def test_a_refused_token_gets_the_metadata_pointer_too(
+    jwks: FakeJwks, signer: Signer, logs: Logs
+) -> None:
+    with client(jwks) as c:
+        response = c.post("/mcp", headers=bearer(token(signer, sub="person")), json={})
+    assert response.status_code == 401
+    challenge = response.headers["www-authenticate"]
+    assert challenge.startswith("Bearer ")
+    assert f'resource_metadata="{BASE}{METADATA}"' in challenge
 
 
 def test_metadata(jwks: FakeJwks, logs: Logs) -> None:
@@ -232,6 +274,16 @@ def test_a_refused_token_gets_401_and_one_short_line_each(
     assert first["reason"] == "wrong subject"
     assert first["sub"] == "11111111-1111-1111-1111-111111111111"
     assert first["client"] == "enterich-agent"
+
+
+def test_a_forged_tokens_subject_and_client_stay_out_of_the_log(jwks: FakeJwks, logs: Logs) -> None:
+    forged = token(rsa_signer("key-1", key=1), sub="forged-subject", azp="forged-client")
+    with client(jwks) as c:
+        c.post("/mcp", headers=bearer(forged), json={})
+    [line] = logs.events("rejection")
+    assert line["reason"] == "bad signature"
+    assert not {"sub", "client"} & line.keys()
+    assert "forged" not in logs.stream.getvalue()
 
 
 def test_rejection_lines_stay_short_whatever_the_claims(
@@ -465,6 +517,7 @@ TOKEN_CASES: dict[str, tuple[Callable[[Signer], str], int]] = {
         200,
     ),
     "jku header": (lambda s: token(s, headers={"jku": "https://attacker.example.net/"}), 200),
+    "x5u header": (lambda s: token(s, headers={"x5u": "https://attacker.example.net/"}), 200),
     "wrong issuer": (lambda s: token(s, iss="https://id.example.com/realms/other"), 401),
     "wrong audience": (lambda s: token(s, aud="https://erp.example.com/other"), 401),
     "wrong client": (lambda s: token(s, azp="another-client"), 401),
@@ -472,14 +525,26 @@ TOKEN_CASES: dict[str, tuple[Callable[[Signer], str], int]] = {
     "wrong key": (lambda _: token(rsa_signer("key-1", key=1), sub="forged"), 401),
     "claim typ ID": (lambda s: token(s, typ="ID"), 401),
     "claim typ Refresh": (lambda s: token(s, typ="Refresh"), 401),
+    "claim typ ID under header typ at+jwt": (
+        lambda s: token(s, headers={"typ": "at+jwt"}, typ="ID"),
+        401,
+    ),
     "no access-token marker": (lambda s: token(s, typ=None), 401),
     "no azp and no client_id": (lambda s: token(s, azp=None), 401),
     "azp and client_id differ": (lambda s: token(s, client_id="another-client"), 401),
+    "azp not a string": (lambda s: token(s, azp=123, client_id=CLIENT_ID), 401),
+    "client_id not a string": (lambda s: token(s, client_id=123), 401),
+    "no exp": (lambda s: token(s, exp=None), 401),
+    "no iat": (lambda s: token(s, iat=None), 401),
     "expired": (lambda s: token(s, exp=1), 401),
     "nbf in the future": (lambda s: token(s, nbf=int(time.time()) + 100), 401),
     "iat in the future": (lambda s: token(s, iat=int(time.time()) + 100), 401),
     "alg none": (unsigned, 401),
     "HS256 keyed with the public key": (hs256_with_the_public_key, 401),
+    "algorithm outside the configured list": (
+        lambda s: token(Signer(s.kid, s.key, "PS256")),
+        401,
+    ),
     "unknown kid": (lambda _: token(rsa_signer("key-2", key=1)), 401),
     "kid with a newline": (lambda _: token(rsa_signer('x"\n{"event": "start"}', key=1)), 401),
     "not a JWT": (not_a_jwt, 401),

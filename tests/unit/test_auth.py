@@ -7,12 +7,17 @@ import hmac
 import json
 import time
 from collections.abc import AsyncIterator, Callable
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import anyio
 import httpx2
 import pytest
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+from cryptography.x509.oid import NameOID
 
 from enterich import auth
 from enterich.auth import MAX_JWKS_BYTES, JwksCache, KeysUnavailable, Verifier, last_refusal
@@ -275,15 +280,38 @@ async def test_a_token_of_exactly_8_kib_is_accepted(jwks: FakeJwks, signer: Sign
     assert await refusal(verifier(jwks), t + "x") == "token too long"
 
 
-async def test_a_jku_header_causes_no_fetch(jwks: FakeJwks, signer: Signer) -> None:
+@pytest.mark.parametrize("header", ["jku", "x5u"])
+async def test_a_header_naming_a_url_of_keys_causes_no_fetch(
+    jwks: FakeJwks, signer: Signer, header: str
+) -> None:
     v = verifier(jwks)
-    await v.verify_token(token(signer, {"jku": "https://attacker.example.net/keys"}))
+    await v.verify_token(token(signer, {header: "https://attacker.example.net/keys"}))
     assert jwks.requested == [("GET", JWKS_URL)]
 
 
-async def test_an_embedded_jwk_header_is_not_used(jwks: FakeJwks) -> None:
+def certificate(signer: Signer) -> str:
+    """The signer's self-signed certificate, as an `x5c` header carries it."""
+    assert isinstance(signer.key, rsa.RSAPrivateKey)
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "attacker.example.net")])
+    now = datetime.now(UTC)
+    signed = (
+        x509.CertificateBuilder()
+        .subject_name(name)
+        .issuer_name(name)
+        .public_key(signer.key.public_key())
+        .serial_number(1)
+        .not_valid_before(now)
+        .not_valid_after(now + timedelta(days=1))
+        .sign(signer.key, hashes.SHA256())
+    )
+    return base64.b64encode(signed.public_bytes(Encoding.DER)).decode()
+
+
+@pytest.mark.parametrize("header", ["jwk", "x5c"])
+async def test_a_key_embedded_in_the_header_is_not_used(jwks: FakeJwks, header: str) -> None:
     attacker = rsa_signer("key-1", key=1)
-    t = token(attacker, {"jwk": attacker.jwk()})
+    embedded = attacker.jwk() if header == "jwk" else [certificate(attacker)]
+    t = token(attacker, {header: embedded})
     assert await refusal(verifier(jwks), t) == "bad signature"
 
 
@@ -472,6 +500,11 @@ class Trickle(httpx2.AsyncByteStream):
         while True:
             await anyio.sleep(0.05)
             yield b" "
+
+
+def test_the_limits_of_a_jwks_fetch_are_those_of_the_spec() -> None:
+    assert auth.JWKS_FETCH_TIMEOUT == 15
+    assert auth.MAX_JWKS_BYTES == 1024 * 1024
 
 
 async def test_a_jwks_still_arriving_after_the_limit_counts_as_unavailable(
