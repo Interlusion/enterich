@@ -356,6 +356,25 @@ def test_other_bills_go_through_without_warning(
     assert result.data["warnings"] == []
 
 
+def test_a_bill_no_on_a_return_is_refused_naming_it(mcp: Session, erp: FakeErpnext) -> None:
+    note = purchase_invoice("ACC-PINV-2026-00004", bill_no="CN-1", is_return=1, status="Return")
+    erp.add("Purchase Invoice", note)
+    result = create(mcp, bill_no="CN-1")
+    assert result.error
+    assert result.text == BY_BILL.refusal("ACC-PINV-2026-00004")
+    assert erp.writes() == []
+
+
+@pytest.mark.parametrize("arguments", [{"bill_no": "R-4900"}, {"items": DRAFT_ITEMS}])
+def test_another_companys_invoice_isnt_a_duplicate(
+    mcp: Session, erp: FakeErpnext, arguments: dict[str, Any]
+) -> None:
+    erp.docs["Purchase Invoice"][DRAFT].update(company="Other AG", bill_no="R-4900")
+    result = create(mcp, **arguments)
+    assert not result.error, result.text
+    assert result.data["warnings"] == []
+
+
 def test_allow_duplicate_records_the_bill_again_and_says_so(mcp: Session, erp: FakeErpnext) -> None:
     result = create(mcp, bill_no="R-4711", allow_duplicate=True).data
     assert result["warnings"] == [BY_BILL.warning("ACC-PINV-2026-00001")]
@@ -702,6 +721,21 @@ def test_an_update_to_a_recorded_bill_warns(mcp: Session, erp: FakeErpnext) -> N
     ]
     [comment] = erp.comments
     assert comment["reference_name"] == DRAFT
+    assert comment["content"].endswith(f"<br>{result['warnings'][0]}")
+
+
+def test_an_update_to_another_drafts_bill_warns(mcp: Session, erp: FakeErpnext) -> None:
+    other = purchase_invoice("ACC-PINV-2026-00011", bill_no="R-4900", docstatus=0, status="Draft")
+    erp.add("Purchase Invoice", other)
+    result = update(mcp, bill_no="R-4900").data
+    assert result["warnings"] == [BY_BILL.warning("ACC-PINV-2026-00011")]
+    [comment] = erp.comments
+    assert comment["reference_name"] == DRAFT
+    assert comment["content"].endswith(f"<br>{result['warnings'][0]}")
+
+
+def test_an_update_to_a_cancelled_bill_doesnt_warn(mcp: Session) -> None:
+    assert update(mcp, bill_no="R-4712").data["warnings"] == []
 
 
 def test_the_drafts_own_bill_doesnt_warn(mcp: Session, erp: FakeErpnext) -> None:
@@ -748,6 +782,32 @@ def test_a_create_differing_from_the_draft_goes_through(
     result = create(mcp, **arguments)
     assert not result.error, result.text
     assert result.data["warnings"] == []
+
+
+def test_a_submitted_invoice_with_the_same_items_isnt_a_duplicate(
+    mcp: Session, erp: FakeErpnext
+) -> None:
+    erp.docs["Purchase Invoice"][DRAFT].update(docstatus=1, status="Unpaid")
+    result = create(mcp, items=DRAFT_ITEMS)
+    assert not result.error, result.text
+    assert result.data["warnings"] == []
+
+
+def test_the_items_match_in_another_order(mcp: Session) -> None:
+    paper, toner = ONE_ITEM[0], {"item_code": "TONER", "qty": 1, "rate": 90}
+    first = create(mcp, items=[paper, toner]).data
+    again = create(mcp, items=[toner, paper])
+    assert again.error
+    assert again.text == BY_ITEMS.refusal(first["name"])
+
+
+def test_a_draft_with_an_added_free_item_still_matches(mcp: Session, erp: FakeErpnext) -> None:
+    erp.free_items["PAPER"] = "GIFT"
+    first = create(mcp).data
+    assert [r["item_code"] for r in first["items"]] == ["PAPER", "GIFT"]
+    again = create(mcp)
+    assert again.error
+    assert again.text == BY_ITEMS.refusal(first["name"])
 
 
 def test_allow_duplicate_on_the_item_match_warns(mcp: Session, erp: FakeErpnext) -> None:

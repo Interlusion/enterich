@@ -111,10 +111,32 @@ def test_get_supplier_returns_only_its_own_addresses(mcp: Session, erp: FakeErpn
         ["Dynamic Link", "link_doctype", "=", "Supplier"],
         ["Dynamic Link", "link_name", "=", "SUPP-0001"],
     ]
-    assert result["payment_terms"] == "Net 14"
-    assert [a["name"] for a in result["addresses"]] == ["SUPP-0001-Billing"]
-    assert result["url"] == "https://erp.example.com/desk/supplier/SUPP-0001"
-    assert result["outside_text"] == SUPPLIER_OUTSIDE
+    assert result == {
+        "name": "SUPP-0001",
+        "supplier_type": "Company",
+        "supplier_group": "Services",
+        "default_currency": "EUR",
+        "disabled": False,
+        "payment_terms": "Net 14",
+        "addresses": [
+            {
+                "name": "SUPP-0001-Billing",
+                "address_type": "Billing",
+                "is_primary_address": True,
+                "country": "Germany",
+                "outside_text": {
+                    "address_line1": "Hauptstraße 1",
+                    "address_line2": None,
+                    "city": "Berlin",
+                    "pincode": "10115",
+                },
+            }
+        ],
+        "modified": "2026-10-20 10:00:00.000000",
+        "url": "https://erp.example.com/desk/supplier/SUPP-0001",
+        "truncated": [],
+        "outside_text": SUPPLIER_OUTSIDE,
+    }
 
 
 def test_an_unknown_supplier_names_the_input(mcp: Session) -> None:
@@ -159,11 +181,36 @@ def test_list_purchase_invoices_returns_the_supplier_invoice_number_as_outside_t
     mcp: Session,
 ) -> None:
     result = mcp.call("list_purchase_invoices").data
-    assert [r["name"] for r in result["records"]] == ["ACC-PINV-2026-00001"]
-    record = result["records"][0]
-    assert record["bill_date"] == "2026-09-28"
-    assert record["outside_text"] == {"supplier_name": "Supplier SUPP-0001", "bill_no": "R-4711"}
-    assert "bill_no" not in record
+    assert result["records"] == [
+        {
+            "name": "ACC-PINV-2026-00001",
+            "supplier": "SUPP-0001",
+            "bill_date": "2026-09-28",
+            "posting_date": "2026-10-01",
+            "due_date": "2026-10-12",
+            "currency": "EUR",
+            "net_total": 200.0,
+            "grand_total": 238.0,
+            "outstanding_amount": 238.0,
+            "status": "Unpaid",
+            "docstatus": 1,
+            "is_return": False,
+            "owner": AGENT,
+            "modified": "2026-10-01 09:00:00.000000",
+            "outside_text": {"supplier_name": "Supplier SUPP-0001", "bill_no": "R-4711"},
+        }
+    ]
+
+
+@pytest.mark.parametrize("state", ["draft", "unpaid", "overdue", "paid", "return", "cancelled"])
+def test_list_purchase_invoices_takes_each_state(
+    mcp: Session, erp: FakeErpnext, state: str
+) -> None:
+    result = mcp.call("list_purchase_invoices", {"state": state})
+    assert not result.error, result.text
+    company, *filters = erp.received[0].param("filters")
+    assert company == ["company", "=", COMPANY]
+    assert filters != []
 
 
 REVERSE_CHARGE = [
@@ -342,7 +389,16 @@ def test_only_purchase_templates_are_listed(mcp: Session, erp: FakeErpnext) -> N
     assert call.param("filters") == [["company", "=", COMPANY], ["disabled", "=", 0]]
     assert call.param("order_by") == "name asc"
     assert (call.param("limit_start"), call.param("limit_page_length")) == ("0", "21")
-    assert [r["name"] for r in result["records"]] == ["Input VAT 19% - EX"]
+    assert result["records"] == [
+        {
+            "name": "Input VAT 19% - EX",
+            "title": "Input VAT 19%",
+            "is_default": False,
+            "tax_category": None,
+            "disabled": False,
+            "outside_text": {},
+        }
+    ]
 
 
 def test_disabled_purchase_templates_only_when_asked_for(mcp: Session, erp: FakeErpnext) -> None:

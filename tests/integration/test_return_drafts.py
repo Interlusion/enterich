@@ -12,6 +12,7 @@ from tests.fakes.erpnext import (
     COMPANY,
     DEBIT_NOTE_METHOD,
     SALES_RETURN_METHOD,
+    STOCK_NOT_BILLED,
     FakeErpnext,
     customer,
     purchase_invoice,
@@ -478,6 +479,19 @@ def test_a_debit_note_sends_the_given_posting_date_and_remarks_with_the_number(
         "company": COMPANY,
         "docstatus": 0,
     }
+
+
+def test_a_debit_note_doesnt_warn_of_an_account_erpnext_set(mcp: Session, erp: FakeErpnext) -> None:
+    # REQ-005-PRS-F007 leaves returns out: the accounts are the invoice's, not given
+    erp.docs["Purchase Invoice"].pop(PURCHASE_DRAFT)
+    erp.docs["Purchase Invoice"][BILL]["items"][0]["expense_account"] = "5000 - Cost - EX"
+    erp.stock_items.add("SKU-1")
+    result = create(mcp, "create_draft_purchase_return", items=[{"item_code": "SKU-1", "qty": 1}])
+    assert not result.error, result.text
+    [post] = erp.writes(PURCHASES)
+    assert post.body["items"][0]["expense_account"] == "5000 - Cost - EX"
+    assert [r["expense_account"] for r in result.data["items"]] == [STOCK_NOT_BILLED]
+    assert result.data["warnings"] == []
 
 
 def test_a_debit_note_without_a_number_keeps_the_invoices(mcp: Session, erp: FakeErpnext) -> None:
@@ -1075,17 +1089,28 @@ def test_a_purchase_invoice_with_nothing_left_is_refused(mcp: Session, erp: Fake
 # A debit note's credit note number (REQ-005-PRS-F009)
 
 
+RECORDED: list[dict[str, Any]] = [
+    {"docstatus": 0, "status": "Draft"},
+    {"docstatus": 1, "status": "Unpaid"},
+]
+
+
 def credit_note(erp: FakeErpnext, **fields: Any) -> None:
-    """A draft invoice of SUPP-0001 with the credit note number CN-77."""
-    erp.add(
-        "Purchase Invoice",
-        purchase_invoice("ACC-PINV-2026-00009", bill_no="CN-77", docstatus=0, **fields),
-    )
+    """An invoice of SUPP-0001 with the credit note number CN-77, a draft unless given."""
+    fields = {**RECORDED[0], **fields}
+    erp.add("Purchase Invoice", purchase_invoice("ACC-PINV-2026-00009", bill_no="CN-77", **fields))
 
 
-def test_a_debit_note_with_a_known_number_is_a_duplicate(mcp: Session, erp: FakeErpnext) -> None:
+@pytest.mark.parametrize(
+    "recorded",
+    [*RECORDED, {"docstatus": 1, "status": "Return", "is_return": 1}],
+    ids=["draft", "submitted", "return"],
+)
+def test_a_debit_note_with_a_known_number_is_a_duplicate(
+    mcp: Session, erp: FakeErpnext, recorded: dict[str, Any]
+) -> None:
     erp.docs["Purchase Invoice"].pop(PURCHASE_DRAFT)
-    credit_note(erp, status="Draft")
+    credit_note(erp, **recorded)
     result = create(
         mcp,
         "create_draft_purchase_return",
@@ -1106,7 +1131,7 @@ def test_a_debit_note_with_a_known_number_is_a_duplicate(mcp: Session, erp: Fake
 
 def test_a_debit_note_matching_twice_is_refused_naming_both(mcp: Session, erp: FakeErpnext) -> None:
     # REQ-005-PRS-F009, REQ-001-PRS-F005: the refusal names every match, not the first alone
-    credit_note(erp, status="Draft")
+    credit_note(erp)
     result = create(
         mcp,
         "create_draft_purchase_return",
@@ -1118,11 +1143,12 @@ def test_a_debit_note_matching_twice_is_refused_naming_both(mcp: Session, erp: F
     assert erp.writes() == []
 
 
+@pytest.mark.parametrize("recorded", RECORDED, ids=["draft", "submitted"])
 def test_a_debit_note_with_a_known_number_is_created_when_allowed(
-    mcp: Session, erp: FakeErpnext
+    mcp: Session, erp: FakeErpnext, recorded: dict[str, Any]
 ) -> None:
     erp.docs["Purchase Invoice"].pop(PURCHASE_DRAFT)
-    credit_note(erp, status="Draft")
+    credit_note(erp, **recorded)
     result = create(
         mcp,
         "create_draft_purchase_return",
@@ -1135,19 +1161,25 @@ def test_a_debit_note_with_a_known_number_is_created_when_allowed(
     assert warning == BY_BILL.warning("ACC-PINV-2026-00009")
 
 
-def test_a_debit_note_update_with_a_known_number_warns(mcp: Session, erp: FakeErpnext) -> None:
-    credit_note(erp, status="Draft")
+@pytest.mark.parametrize("recorded", RECORDED, ids=["draft", "submitted"])
+def test_a_debit_note_update_with_a_known_number_warns(
+    mcp: Session, erp: FakeErpnext, recorded: dict[str, Any]
+) -> None:
+    credit_note(erp, **recorded)
     result = update(mcp, "update_draft_purchase_return", bill_no="CN-77")
     assert not result.error, result.text
     [warning] = result.data["warnings"]
     assert warning == BY_BILL.warning("ACC-PINV-2026-00009")
+    [comment] = erp.comments
+    assert comment["reference_name"] == PURCHASE_DRAFT
+    assert comment["content"].endswith(f"<br>{warning}")
 
 
 def test_a_written_debit_note_whose_result_fails_keeps_its_duplicate_warning(
     mcp: Session, erp: FakeErpnext, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # REQ-001-PRS-F015: the match, known before the write, still reaches the agent
-    credit_note(erp, status="Draft")
+    credit_note(erp)
     failing_after_the_write(monkeypatch)
     result = update(mcp, "update_draft_purchase_return", bill_no="CN-77")
     assert result.data["warnings"] == [BY_BILL.warning("ACC-PINV-2026-00009"), FAILED_RESULT]
