@@ -3,9 +3,9 @@
 | Meta | Value |
 | :- | :- |
 | **Status** | Baselined |
-| **Version** | 1.0 |
+| **Version** | 1.1 |
 | **Date** | 2026-12-22 |
-| **Next case key** | D096 |
+| **Next case key** | D103 |
 | **Author** | loxy (drafted with Claude) |
 
 ## Intended Use
@@ -88,7 +88,7 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 - **Report**: Enterich SHALL offer `report_general_ledger` as the catalogue below defines it, for at most 366 days per call, both dates included.
 - **Inputs**: Enterich SHALL check a given `account` (of the assigned company) and `party` as name inputs (REQ-001-PRS-F009) before the report.
-- **Summary rows and totals**: Enterich SHALL take ERPNext's opening, total and closing rows by their position, not their label; `opening` and `closing` come from ERPNext's rows, `totals` are Enterich's sums of the debit and credit of all entries, with `balance` their debit less their credit (REQ-001's ERPNext calls).
+- **Summary rows and totals**: Enterich SHALL take ERPNext's opening, total and closing rows by their position, not their label, and SHALL refuse as a faulty answer one whose first row or last two rows aren't such rows (they have no posting date), or that has fewer than three rows; `opening` and `closing` come from ERPNext's rows, `totals` are Enterich's sums of the debit and credit of all entries, with `balance` their debit less their credit (REQ-001's ERPNext calls).
 - **Balance**: Enterich SHALL return each row's `balance` only when `account` or `party` is given, the only case in which ERPNext counts the balance before `from_date`.
 - **Currency**: Enterich SHALL name in `currency` the currency of the amounts: the account's or party's when ERPNext shows the amounts in it, else the company's.
 
@@ -117,12 +117,14 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 - D036 Summary rows and totals: An answer whose first row has a posting date, so isn't a summary row, is refused as a faulty answer.
 - D037 Summary rows and totals: An answer whose last row has a posting date, so isn't a summary row, is refused as a faulty answer.
 - D038 Summary rows and totals: An answer whose last row but one has a posting date, so isn't a summary row, is refused as a faulty answer.
-- D039 Report: Report filters and columns match ERPNext v16.
+- D039 Report: The report's columns match ERPNext v16, and the filters of the inputs take effect there.
+- D099 Summary rows and totals: An answer of fewer than three rows is refused as a faulty answer.
+- D097 Report: The fixed filter `include_default_book_entries` is named as ERPNext v16's report names it (inspection)
 - Verification: test and inspection.
 
 #### REQ-006-PRS-F004: Trial Balance
 
-**Description**: Enterich SHALL offer `report_trial_balance` as the catalogue below defines it, finding the fiscal year from the dates itself as ERPNext does: among enabled fiscal years, those assigned to the assigned company first, then those assigned to no company.
+**Description**: Enterich SHALL offer `report_trial_balance` as the catalogue below defines it, finding the fiscal year from the dates itself as ERPNext does: among enabled fiscal years, those assigned to the assigned company first, then those assigned to no company. Enterich SHALL leave ERPNext's total row out of the rows, and SHALL refuse an answer without one as a faulty answer.
 
 **Related URS**: REQ-006-URS-F001
 
@@ -141,7 +143,8 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 - D050 ERPNext's total row isn't among the rows.
 - D051 An answer without ERPNext's total row is refused as a faulty answer.
 - D052 `totals` are Enterich's sums over the root accounts' rows, as decimals.
-- D053 Report filters and columns match ERPNext v16.
+- D053 The report's columns match ERPNext v16, and the filters of the inputs take effect there.
+- D098 The fixed filters `with_period_closing_entry_for_opening`, `with_period_closing_entry_for_current_period`, `include_default_book_entries` and `show_net_values` are named as ERPNext v16's report names them (inspection)
 - Verification: test and inspection.
 
 #### REQ-006-PRS-F005: Journal entry drafts
@@ -166,8 +169,9 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 - D060 Voucher type: An update of an Opening Entry draft is refused naming `name` and the voucher type Journal Entry, without a write.
 - D061 Voucher type: An update of a submitted Opening Entry is refused naming `name` and the voucher type Journal Entry, without a write.
 - D062 Voucher type: An update of an Opening Entry draft whose `modified` is stale is refused naming `name` and the voucher type Journal Entry, without a write.
-- D063 Voucher type: An update of another company's journal entry answers as for a name that doesn't exist (REQ-001-PRS-F009), without a write.
+- D063 Voucher type: An update of another company's journal entry, whatever its voucher type, answers as for a name that doesn't exist (REQ-001-PRS-F009), without a write.
 - D064 Currency: An update of a draft with `multi_currency` set is refused naming `name`, without a write.
+- D101 A create returns the draft with exactly the catalogued fields.
 - Verification: test.
 
 #### REQ-006-PRS-F006: Journal entry rules
@@ -181,7 +185,7 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
   - `party_type` and `party` come together; `reference_type` and `reference_name` come together;
   - `cheque_no` and `cheque_date` come together (ERPNext refuses a number without a date at every save, a date without a number on submit).
 
-  A rule the given inputs break by themselves is refused before any ERPNext call; one that takes the saved draft, after reading it. The rules on single rows apply to the given rows; ERPNext checks the saved ones itself.
+  A rule the given inputs break by themselves is refused before any ERPNext call; one that takes the saved draft, after reading it. On an update, the rule on `cheque_no` and `cheque_date` is always checked after reading the draft. The rules on single rows apply to the given rows; ERPNext checks the saved ones itself.
 
 - **Clearing**: Clearing `cheque_no` SHALL clear `cheque_date` too.
 
@@ -207,6 +211,8 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 - D080 Rules: An update giving `cheque_date` to a draft without a `cheque_no` is refused naming `cheque_no` and the rule, without a write.
 - D081 Rules: An update without `accounts` of a draft whose saved totals differ is refused naming `accounts` and both totals, without a write.
 - D082 Rules: An update of a draft with a `cheque_date` but no `cheque_no`, giving neither, is refused naming `cheque_no` and the saved date, without a write.
+- D096 Rules: An update with an empty `cheque_no` and a `cheque_date` is refused naming `cheque_no` and the rule, without a write.
+- D100 Rules: An update giving a row that breaks a rule on single rows is refused naming the row and the rule, without a call to ERPNext.
 - Verification: test.
 
 #### REQ-006-PRS-F007: Duplicate match for journal entries
@@ -226,6 +232,7 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 - D089 A create with an amount of three decimal places is refused as input, naming the row's `debit` or `credit`.
 - D090 A create giving an account in another letter case matches the draft's rows of the stored account (REQ-001-PRS-F027).
 - D091 A create giving an account without its accents matches the draft's rows of the stored account (REQ-001-PRS-F027).
+- D102 The duplicate check sends ERPNext exactly the catalogued call.
 - Verification: test.
 
 #### REQ-006-PRS-F008: Totals ERPNext rounded
@@ -283,7 +290,7 @@ ERPNext v16's voucher types: Journal Entry, Inter Company Journal Entry, Bank En
 | `report_general_ledger` | the given `account` and `party` (`frappe.client.get`), then General Ledger | `company`, `from_date`, `to_date`, `account` and `party` as one-item lists when given, `include_default_book_entries` 1, `show_remarks` 1; no `categorize_by` | ERPNext's |
 | `report_trial_balance` | Fiscal Year with `companies.company` (one row per company row, at most 1,000), to find the year | `disabled` 0, `year_start_date` ≤ `from_date`, `year_end_date` ≥ `from_date` | `year_start_date` desc |
 | `report_trial_balance` | Trial Balance | `company`, `fiscal_year`, `from_date`, `to_date`, `show_zero_values`, `with_period_closing_entry_for_opening` 1, `with_period_closing_entry_for_current_period` 1, `include_default_book_entries` 1, `show_net_values` 1, `show_group_accounts` 1 | ERPNext's |
-| duplicate check | Journal Entry, with `name`, `accounts.account`, `accounts.debit_in_account_currency` and `accounts.credit_in_account_currency` (one row per account row) in one call | `company`, `docstatus` 0, `posting_date` | — |
+| duplicate check | Journal Entry, with `name`, `accounts.account`, `accounts.debit_in_account_currency` and `accounts.credit_in_account_currency` (one row per account row) in one call | `company`, `docstatus` 0, `posting_date` | `name` |
 
 ### Rights
 

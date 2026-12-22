@@ -149,6 +149,7 @@ def test_a_create_without_a_posting_date_sends_today(mcp: Session, erp: FakeErpn
 
 # REQ-001-D010
 # REQ-006-D094
+# REQ-006-D101
 def test_a_create_returns_the_draft(mcp: Session, erp: FakeErpnext) -> None:
     result = create(mcp).data
     name = result["name"]
@@ -272,6 +273,7 @@ def test_erpnexts_refusals_reach_the_agent(
 # Duplicates (REQ-006-PRS-F007)
 
 
+# REQ-006-D102
 def test_the_duplicate_check_sends_exactly_the_catalogued_call(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -288,6 +290,7 @@ def test_the_duplicate_check_sends_exactly_the_catalogued_call(
         ["docstatus", "=", 0],
         ["posting_date", "=", "2026-11-02"],
     ]
+    assert check.params["order_by"] == "name asc"
 
 
 # REQ-006-D083
@@ -524,6 +527,11 @@ def test_a_date_for_a_draft_with_a_reference_goes_through(mcp: Session, erp: Fak
     [
         # REQ-006-D080
         ({"cheque_date": "2026-10-27"}, "cheque_no: a reference date (cheque_date) needs its"),
+        # REQ-006-D096
+        (
+            {"cheque_no": "", "cheque_date": "2026-10-27"},
+            "cheque_no: a reference date (cheque_date) needs its number",
+        ),
         # REQ-006-D077
         ({"cheque_no": "TX-2"}, "cheque_date: a reference number (cheque_no) needs its date"),
         # REQ-006-D076
@@ -543,6 +551,28 @@ def test_an_update_breaking_a_rule_is_refused_before_a_write(
     assert result.error
     assert says in result.text
     assert erp.writes() == []
+
+
+# REQ-006-D100
+@pytest.mark.parametrize(
+    ("row", "says"),
+    [
+        ({"account": RENT, "debit": 1, "credit": 1}, ONE_SIDE),
+        ({"account": RENT}, ONE_SIDE),
+        ({"account": RENT, "debit": 0}, ONE_SIDE),
+        ({**PAY_RENT[0], "party": "CUST-0001"}, PARTY),
+        ({**PAY_RENT[0], "party_type": "Customer"}, PARTY),
+        ({**PAY_RENT[0], "reference_name": "X"}, REFERENCE),
+        ({**PAY_RENT[0], "reference_type": "Sales Invoice"}, REFERENCE),
+    ],
+)
+def test_an_updates_row_breaking_a_rule_reaches_no_erpnext(
+    mcp: Session, erp: FakeErpnext, row: dict[str, Any], says: str
+) -> None:
+    result = update(mcp, accounts=[row, PAY_RENT[1]])
+    assert result.error
+    assert says in result.text
+    assert erp.received == []
 
 
 # REQ-006-D076
