@@ -195,6 +195,7 @@ async def test_the_refusal_names_the_answer_limit_as_set(monkeypatch: pytest.Mon
         await Erpnext(settings(), chunked(body)).get_doc("Item", "SKU-1")
 
 
+# REQ-001-D052
 @pytest.mark.parametrize(
     ("status", "exc_type", "message"),
     [
@@ -215,6 +216,7 @@ async def test_refusals_carry_status_type_and_message(
     assert "ERPNext's message" in text
 
 
+# REQ-001-D054, REQ-001-D055
 async def test_html_is_removed_and_entities_decoded(fake: FakeErpnext) -> None:
     text = await failure(
         fake, 417, error(417, "ValidationError", "<b>Rate</b> &amp; <i>qty</i> &lt;0")
@@ -229,6 +231,7 @@ async def test_comparisons_are_not_taken_for_tags(fake: FakeErpnext, message: st
     assert f"ERPNext's message: {message}" in text
 
 
+# REQ-001-D056
 async def test_tracebacks_and_debug_output_are_not_forwarded(fake: FakeErpnext) -> None:
     body = error(417, "ValidationError", "Bad value", traceback="Traceback: SECRET-FRAME")
     body["_debug_messages"] = json.dumps(["DEBUG-OUTPUT"])
@@ -253,6 +256,7 @@ async def test_only_the_last_of_several_messages_is_forwarded(fake: FakeErpnext)
     )
 
 
+# REQ-001-D057
 async def test_the_message_erpnext_raised_with_is_forwarded_not_a_notice_before_it(
     fake: FakeErpnext,
 ) -> None:
@@ -273,6 +277,7 @@ NOTICE = {"message": "Row 1: Expense Head changed"}
 CAUGHT = {"message": "A refusal ERPNext caught", "raise_exception": 1}
 
 
+# REQ-001-D057
 @pytest.mark.parametrize(
     "messages",
     [[NOTICE, MISSING], [CAUGHT, MISSING], [CAUGHT, NOTICE, MISSING]],
@@ -289,6 +294,7 @@ async def test_the_last_message_is_forwarded_marked_or_not(
     assert text.endswith("ERPNext's message: Error: Value missing for Purchase Invoice: Supplier")
 
 
+# REQ-001-D058
 @pytest.mark.parametrize(
     ("message", "expected"),
     [
@@ -309,6 +315,7 @@ async def test_a_message_sent_as_a_list_reaches_the_agent_with_its_items(
     assert text.endswith(f"ERPNext's message: {expected}")
 
 
+# REQ-001-D059
 @pytest.mark.parametrize("server_messages", [None, '{"message": "x"}', "5"])
 async def test_a_refusal_without_messages_carries_status_and_type(
     fake: FakeErpnext, server_messages: str | None
@@ -462,6 +469,7 @@ async def test_a_list_without_three_fields_asked_for_names_all_three_and_counts_
     )
 
 
+# REQ-001-D145
 async def test_a_list_without_a_field_above_the_users_permission_level_is_refused(
     fake: FakeErpnext,
 ) -> None:
@@ -488,6 +496,7 @@ async def test_a_list_row_that_isnt_a_record_is_refused(fake: FakeErpnext, row: 
         )
 
 
+# REQ-001-D146, REQ-001-D147
 async def test_empty_fields_and_child_fields_without_rows_pass(fake: FakeErpnext) -> None:
     fake.add("Sales Invoice", sales_invoice("ACC-SINV-2026-00001", items=[], return_against=None))
     rows = await Erpnext(settings(), fake.transport()).get_list(
@@ -523,6 +532,25 @@ async def test_refusal_texts_never_carry_the_credentials(fake: FakeErpnext, mess
         assert credential[:8] not in text
 
 
+# REQ-002-D202
+@pytest.mark.parametrize("answer", ["unreachable", "redirect", "not JSON", "oversized"])
+async def test_a_call_without_a_usable_answer_never_tells_the_credentials(answer: str) -> None:
+    carried = f"{API_KEY}:{API_SECRET}"
+
+    def handle(request: httpx2.Request) -> httpx2.Response:
+        if answer == "unreachable":
+            raise httpx2.ConnectError(f"no route with {carried}", request=request)
+        if answer == "redirect":
+            return httpx2.Response(302, headers={"location": f"http://127.0.0.1/?{carried}"})
+        padding = erpnext.MAX_RESPONSE_BYTES if answer == "oversized" else 0
+        return httpx2.Response(200, content=carried.encode() + b" " * padding)
+
+    with pytest.raises(ErpnextError) as caught:
+        await Erpnext(settings(), httpx2.MockTransport(handle)).get_doc("Item", "SKU-1")
+    assert API_KEY not in str(caught.value)
+    assert API_SECRET not in str(caught.value)
+
+
 async def test_the_client_counts_calls_and_their_time(fake: FakeErpnext) -> None:
     fake.delay = 0.05
     client = Erpnext(settings(), fake.transport())
@@ -556,6 +584,7 @@ async def test_writes_send_json_with_decimals_as_numbers(fake: FakeErpnext) -> N
     assert saved["name"] in fake.docs["Sales Invoice"]
 
 
+# REQ-001-D072
 async def test_an_update_names_the_document_in_one_path_segment(fake: FakeErpnext) -> None:
     name = "a/b?c=d#e"
     fake.add("Customer", customer("CUST-0001"))

@@ -31,6 +31,16 @@ SUPPLIER_FIELDS = [
     "default_currency",
     "disabled",
 ]
+ADDRESS_FIELDS = [
+    "name",
+    "address_type",
+    "is_primary_address",
+    "address_line1",
+    "address_line2",
+    "city",
+    "pincode",
+    "country",
+]
 INVOICE_FIELDS = [
     "name",
     "supplier",
@@ -71,7 +81,9 @@ def erp(erpnext: FakeErpnext) -> FakeErpnext:
 # list_suppliers, get_supplier
 
 
+# REQ-001-D001, REQ-001-D237
 # REQ-005-D001, REQ-005-D002
+# REQ-005-D003
 def test_list_suppliers_sends_exactly_the_catalogued_call(mcp: Session, erp: FakeErpnext) -> None:
     result = mcp.call("list_suppliers", {"search": "0001"}).data
     [call] = erp.received
@@ -105,6 +117,7 @@ def test_disabled_suppliers_only_when_asked_for(mcp: Session, erp: FakeErpnext) 
     assert erp.received[0].param("filters") == []
 
 
+# REQ-001-D001, REQ-001-D091, REQ-001-D237
 # REQ-005-D004, REQ-005-D005
 def test_get_supplier_returns_only_its_own_addresses(mcp: Session, erp: FakeErpnext) -> None:
     result = mcp.call("get_supplier", {"name": "SUPP-0001"}).data
@@ -114,6 +127,8 @@ def test_get_supplier_returns_only_its_own_addresses(mcp: Session, erp: FakeErpn
         ["Dynamic Link", "link_doctype", "=", "Supplier"],
         ["Dynamic Link", "link_name", "=", "SUPP-0001"],
     ]
+    assert second.param("fields") == ADDRESS_FIELDS
+    assert second.param("order_by") == "name asc"
     assert result == {
         "name": "SUPP-0001",
         "supplier_type": "Company",
@@ -152,6 +167,7 @@ def test_an_unknown_supplier_names_the_input(mcp: Session) -> None:
 # list_purchase_invoices, get_purchase_invoice
 
 
+# REQ-001-D001, REQ-001-D045
 # REQ-005-D006, REQ-005-D010
 def test_list_purchase_invoices_sends_exactly_the_catalogued_call(
     mcp: Session, erp: FakeErpnext
@@ -181,6 +197,7 @@ def test_list_purchase_invoices_sends_exactly_the_catalogued_call(
     assert call.param("order_by") == "posting_date desc, name desc"
 
 
+# REQ-001-D237
 # REQ-005-D007
 def test_list_purchase_invoices_returns_the_supplier_invoice_number_as_outside_text(
     mcp: Session,
@@ -207,16 +224,28 @@ def test_list_purchase_invoices_returns_the_supplier_invoice_number_as_outside_t
     ]
 
 
+OPEN = [["docstatus", "=", 1], ["is_return", "=", 0], ["outstanding_amount", ">", 0]]
+
+
+# REQ-001-D093
 # REQ-005-D009
-@pytest.mark.parametrize("state", ["draft", "unpaid", "overdue", "paid", "return", "cancelled"])
+@pytest.mark.parametrize(
+    ("state", "filters"),
+    [
+        ("draft", [["docstatus", "=", 0]]),
+        ("cancelled", [["docstatus", "=", 2]]),
+        ("unpaid", OPEN),
+        ("overdue", [*OPEN, ["due_date", "<", TODAY]]),
+        ("paid", [["docstatus", "=", 1], ["is_return", "=", 0], ["outstanding_amount", "<=", 0]]),
+        ("return", [["docstatus", "=", 1], ["is_return", "=", 1]]),
+    ],
+)
 def test_list_purchase_invoices_takes_each_state(
-    mcp: Session, erp: FakeErpnext, state: str
+    mcp: Session, erp: FakeErpnext, state: str, filters: list[list[Any]]
 ) -> None:
     result = mcp.call("list_purchase_invoices", {"state": state})
     assert not result.error, result.text
-    company, *filters = erp.received[0].param("filters")
-    assert company == ["company", "=", COMPANY]
-    assert filters != []
+    assert erp.received[0].param("filters") == [["company", "=", COMPANY], *filters]
 
 
 REVERSE_CHARGE = [
@@ -225,6 +254,7 @@ REVERSE_CHARGE = [
 ]
 
 
+# REQ-001-D180
 @pytest.mark.parametrize(
     "stored",
     [
@@ -296,6 +326,7 @@ def test_a_deduct_rows_tax_summary_on_a_return_is_negative_as_its_item_rows(
     ]
 
 
+# REQ-001-D175
 def test_entries_of_nothing_are_left_out_of_the_tax_summary(mcp: Session, erp: FakeErpnext) -> None:
     """REQ-001-PRS-F022: as a row ERPNext added counts an item without a template."""
     invoice = purchase_invoice("ACC-PINV-2026-00004")
@@ -308,6 +339,7 @@ def test_entries_of_nothing_are_left_out_of_the_tax_summary(mcp: Session, erp: F
     assert result["tax_summary"] == []
 
 
+# REQ-001-D091, REQ-001-D237
 # REQ-005-D008
 def test_get_purchase_invoice_returns_rows_with_outside_text_apart(mcp: Session) -> None:
     result = mcp.call("get_purchase_invoice", {"name": "ACC-PINV-2026-00001"}).data
@@ -376,6 +408,7 @@ def test_get_purchase_invoice_returns_rows_with_outside_text_apart(mcp: Session)
     }
 
 
+# REQ-001-D046
 def test_another_companys_purchase_invoice_answers_as_unknown(mcp: Session) -> None:
     other = mcp.call("get_purchase_invoice", {"name": "ACC-PINV-2026-00002"})
     unknown = mcp.call("get_purchase_invoice", {"name": "ACC-PINV-2026-09999"})
@@ -388,7 +421,9 @@ def test_another_companys_purchase_invoice_answers_as_unknown(mcp: Session) -> N
 # list_purchase_tax_templates
 
 
+# REQ-001-D001, REQ-001-D045
 # REQ-005-D011, REQ-005-D012, REQ-005-D014
+# REQ-005-D013
 def test_only_purchase_templates_are_listed(mcp: Session, erp: FakeErpnext) -> None:
     result = mcp.call("list_purchase_tax_templates").data
     [call] = erp.received
@@ -423,6 +458,7 @@ def test_disabled_purchase_templates_only_when_asked_for(mcp: Session, erp: Fake
 # report_accounts_payable
 
 
+# REQ-001-D001, REQ-001-D045
 # REQ-005-D015, REQ-005-D016
 def test_the_payables_call_carries_exactly_the_fixed_filters(
     mcp: Session, erp: FakeErpnext
@@ -430,6 +466,7 @@ def test_the_payables_call_carries_exactly_the_fixed_filters(
     mcp.call("report_accounts_payable", {"supplier": "SUPP-0001"})
     [call] = erp.received
     assert call.params["report_name"] == "Accounts Payable"
+    assert call.params["are_default_filters"] == "false"
     assert call.param("filters") == {
         "company": COMPANY,
         "report_date": TODAY,
@@ -460,7 +497,9 @@ def test_the_payables_call_carries_the_given_inputs(mcp: Session, erp: FakeErpne
     }
 
 
+# REQ-001-D237
 # REQ-005-D017
+# REQ-005-D091
 def test_payables_rows_carry_the_supplier_invoice(mcp: Session, erp: FakeErpnext) -> None:
     erp.reports["Accounts Payable"] = [
         payable("ACC-PINV-2026-00001", 238.0),

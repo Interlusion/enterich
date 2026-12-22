@@ -158,6 +158,7 @@ async def test_a_create_names_the_document(monkeypatch: pytest.MonkeyPatch, logs
     assert logs.events("operation")[0]["outcome"] == {"document": "SINV-0001"}
 
 
+# REQ-001-D255
 async def test_a_write_too_large_without_its_tables_returns_its_number_and_comments(
     monkeypatch: pytest.MonkeyPatch, logs: Logs
 ) -> None:
@@ -228,7 +229,7 @@ async def test_long_keys_and_lists_are_cut_in_the_line(
     assert [len(key) for key in logged] == [200, 6, 5]
     assert logged["k" * 200] == list(range(100))
     assert logged["texts"] == ["t" * 200, "u"]
-    assert len(logged["nested"]) == 100
+    assert logged["nested"] == {str(i): i for i in range(100)}
     assert len(operation["outcome"]["refusal"]) <= 300
 
 

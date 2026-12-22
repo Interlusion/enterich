@@ -7,23 +7,28 @@ import hmac
 import json
 import time
 from collections.abc import AsyncIterator, Callable
-from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import anyio
 import httpx2
+import jwt
 import pytest
-from cryptography import x509
-from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
-from cryptography.x509.oid import NameOID
 
 from enterich import auth
 from enterich.auth import MAX_JWKS_BYTES, JwksCache, KeysUnavailable, Verifier, last_refusal
 from enterich.config import Settings
 from tests.conftest import Logs
-from tests.fakes.jwks import FakeJwks, Signer, claims, ec_signer, rsa_signer, token
+from tests.fakes.jwks import (
+    FakeJwks,
+    Signer,
+    certificate,
+    claims,
+    ec_signer,
+    rsa_signer,
+    token,
+    token_of_length,
+)
 from tests.fakes.settings import CLIENT_ID, JWKS_URL, RESOURCE_URL, SUBJECT, settings
 
 pytestmark = pytest.mark.anyio
@@ -243,6 +248,12 @@ async def test_client_id_counts_when_azp_is_absent(jwks: FakeJwks, signer: Signe
     assert await verifier(jwks).verify_token(t) is not None
 
 
+# REQ-002-D192
+async def test_a_token_naming_no_key_is_refused(jwks: FakeJwks, signer: Signer) -> None:
+    t = jwt.encode(claims(), signer.key, algorithm=signer.alg)
+    assert await refusal(verifier(jwks), t) == "no key ID"
+
+
 # REQ-002-D018
 async def test_alg_none_is_refused(jwks: FakeJwks, signer: Signer) -> None:
     t = f"{b64({'alg': 'none', 'kid': signer.kid})}.{b64({'sub': SUBJECT})}."
@@ -291,19 +302,6 @@ async def test_a_9_kib_token_is_refused(jwks: FakeJwks, signer: Signer) -> None:
     assert await refusal(verifier(jwks), t) == "token too long"
 
 
-def token_of_length(signer: Signer, length: int) -> str:
-    # Base64 grows in steps, so padding one claim skips some lengths; a second
-    # padded header field fills them.
-    for extra in range(3):
-        base = len(token(signer, headers={"x": "x" * extra}, padding=""))
-        n = max(0, (length - base) * 3 // 4 - 4)
-        while len(t := token(signer, headers={"x": "x" * extra}, padding="x" * n)) < length:
-            n += 1
-        if len(t) == length:
-            return t
-    raise AssertionError(f"no token of {length} characters")
-
-
 # REQ-002-D027
 async def test_a_token_of_exactly_8_kib_is_accepted(jwks: FakeJwks, signer: Signer) -> None:
     t = token_of_length(signer, 8 * 1024)
@@ -319,24 +317,6 @@ async def test_a_header_naming_a_url_of_keys_causes_no_fetch(
     v = verifier(jwks)
     await v.verify_token(token(signer, {header: "https://attacker.example.net/keys"}))
     assert jwks.requested == [("GET", JWKS_URL)]
-
-
-def certificate(signer: Signer) -> str:
-    """The signer's self-signed certificate, as an `x5c` header carries it."""
-    assert isinstance(signer.key, rsa.RSAPrivateKey)
-    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "attacker.example.net")])
-    now = datetime.now(UTC)
-    signed = (
-        x509.CertificateBuilder()
-        .subject_name(name)
-        .issuer_name(name)
-        .public_key(signer.key.public_key())
-        .serial_number(1)
-        .not_valid_before(now)
-        .not_valid_after(now + timedelta(days=1))
-        .sign(signer.key, hashes.SHA256())
-    )
-    return base64.b64encode(signed.public_bytes(Encoding.DER)).decode()
 
 
 # REQ-002-D037, REQ-002-D038
@@ -426,18 +406,24 @@ async def test_a_new_key_is_found_by_its_kid(jwks: FakeJwks, signer: Signer) -> 
     assert await v.verify_token(token(rotated)) is not None
 
 
-async def test_unreachable_jwks_without_keys_raises(jwks: FakeJwks, signer: Signer) -> None:
-    jwks.down = True
+@pytest.mark.parametrize("failure", ["down", "unreachable"])
+async def test_unreachable_jwks_without_keys_raises(
+    jwks: FakeJwks, signer: Signer, failure: str
+) -> None:
+    setattr(jwks, failure, True)
     with pytest.raises(KeysUnavailable):
         await verifier(jwks).verify_token(token(signer))
 
 
 # REQ-002-D108, REQ-002-D109
-async def test_cached_keys_work_until_5_minutes_then_503(jwks: FakeJwks, signer: Signer) -> None:
+@pytest.mark.parametrize("failure", ["down", "unreachable"])
+async def test_cached_keys_work_until_5_minutes_then_503(
+    jwks: FakeJwks, signer: Signer, failure: str
+) -> None:
     clock = Clock()
     v = verifier(jwks, clock=clock)
     assert await v.verify_token(token(signer)) is not None
-    jwks.down = True
+    setattr(jwks, failure, True)
     clock.now += 299
     assert await v.verify_token(token(signer)) is not None
     clock.now += 2
@@ -467,7 +453,7 @@ async def test_each_jwks_fetch_logs_its_outcome_and_keys(
     ]
 
 
-# REQ-002-D138, REQ-002-D139, REQ-002-D140, REQ-002-D141, REQ-002-D143
+# REQ-002-D138, REQ-002-D139, REQ-002-D140, REQ-002-D141, REQ-002-D143, REQ-002-D198
 @pytest.mark.parametrize(
     ("response", "reason"),
     [
@@ -481,14 +467,18 @@ async def test_each_jwks_fetch_logs_its_outcome_and_keys(
             "no usable signing keys",
         ),
         (httpx2.Response(200, content=b"[" * 200_000), "RecursionError"),
+        (httpx2.Response(200, content=b"<html>Sign in</html>"), "JSONDecodeError"),
+        (httpx2.ConnectError("Connection refused"), "ConnectError"),
     ],
 )
 async def test_a_failed_jwks_fetch_logs_why(
-    signer: Signer, logs: Logs, response: httpx2.Response, reason: str
+    signer: Signer, logs: Logs, response: httpx2.Response | httpx2.HTTPError, reason: str
 ) -> None:
     """The `jwks` line of REQ-002-PRS-NF008 tells a wrong URL from keys Enterich can't use."""
 
     def handle(request: httpx2.Request) -> httpx2.Response:
+        if isinstance(response, httpx2.HTTPError):
+            raise response
         return response
 
     client = httpx2.AsyncClient(transport=httpx2.MockTransport(handle))

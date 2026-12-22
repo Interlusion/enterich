@@ -71,6 +71,7 @@ def update(mcp: Session, name: str = DRAFT, modified: str = MODIFIED, **argument
 # create_draft_journal_entry (REQ-006-PRS-F005)
 
 
+# REQ-001-D004, REQ-001-D044
 # REQ-006-D054
 def test_a_create_sends_exactly_the_catalogued_body(mcp: Session, erp: FakeErpnext) -> None:
     rows = [
@@ -146,7 +147,9 @@ def test_a_create_without_a_posting_date_sends_today(mcp: Session, erp: FakeErpn
     }
 
 
+# REQ-001-D010
 # REQ-006-D094
+# REQ-006-D101
 def test_a_create_returns_the_draft(mcp: Session, erp: FakeErpnext) -> None:
     result = create(mcp).data
     name = result["name"]
@@ -236,6 +239,7 @@ def test_a_broken_rule_is_refused_before_erpnext(
     assert erp.received == []
 
 
+# REQ-001-D088
 # REQ-006-D069
 def test_debits_and_credits_balance_as_exact_decimals(mcp: Session) -> None:
     # As floats, 0.1 + 0.2 isn't 0.3.
@@ -269,6 +273,7 @@ def test_erpnexts_refusals_reach_the_agent(
 # Duplicates (REQ-006-PRS-F007)
 
 
+# REQ-006-D102
 def test_the_duplicate_check_sends_exactly_the_catalogued_call(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -285,6 +290,7 @@ def test_the_duplicate_check_sends_exactly_the_catalogued_call(
         ["docstatus", "=", 0],
         ["posting_date", "=", "2026-11-02"],
     ]
+    assert check.params["order_by"] == "name asc"
 
 
 # REQ-006-D083
@@ -332,6 +338,7 @@ def test_a_submitted_entry_or_another_companys_draft_isnt_a_duplicate(
     assert result.data["warnings"] == []
 
 
+# REQ-001-D033, REQ-001-D034
 def test_a_duplicate_check_that_reads_its_bound_warns(
     mcp: Session, erp: FakeErpnext, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -345,6 +352,7 @@ def test_a_duplicate_check_that_reads_its_bound_warns(
     assert capped(2) in comment["content"]
 
 
+# REQ-001-D035
 def test_a_draft_cut_off_at_the_bound_does_not_match(
     mcp: Session, erp: FakeErpnext, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -357,6 +365,7 @@ def test_a_draft_cut_off_at_the_bound_does_not_match(
     assert result.data["warnings"] == [capped(4)]
 
 
+# REQ-001-D029
 # REQ-006-D086, REQ-006-D087
 @pytest.mark.parametrize(
     "arguments",
@@ -387,6 +396,7 @@ def test_a_create_differing_in_a_row_or_the_date_goes_through(
     assert result.data["warnings"] == []
 
 
+# REQ-001-D026, REQ-001-D027
 # REQ-006-D088
 def test_a_repeated_create_with_cents_matches(mcp: Session, erp: FakeErpnext) -> None:
     rows = [{"account": RENT, "debit": 100.25}, {"account": BANK, "credit": 100.25}]
@@ -411,6 +421,7 @@ def test_an_amount_of_three_decimal_places_is_refused(
     assert erp.received == []
 
 
+# REQ-001-D030, REQ-001-D031
 def test_allow_duplicate_creates_and_says_so(mcp: Session, erp: FakeErpnext) -> None:
     rows = [{"account": RENT, "debit": 500}, {"account": BANK, "credit": 500}]
     result = create(mcp, accounts=rows, allow_duplicate=True).data
@@ -457,6 +468,7 @@ def test_totals_erpnext_rounded_apart_warn(mcp: Session, erp: FakeErpnext) -> No
 # update_draft_journal_entry
 
 
+# REQ-001-D016
 # REQ-006-D055
 def test_an_update_sends_exactly_the_catalogued_body(mcp: Session, erp: FakeErpnext) -> None:
     rows = [
@@ -515,6 +527,11 @@ def test_a_date_for_a_draft_with_a_reference_goes_through(mcp: Session, erp: Fak
     [
         # REQ-006-D080
         ({"cheque_date": "2026-10-27"}, "cheque_no: a reference date (cheque_date) needs its"),
+        # REQ-006-D096
+        (
+            {"cheque_no": "", "cheque_date": "2026-10-27"},
+            "cheque_no: a reference date (cheque_date) needs its number",
+        ),
         # REQ-006-D077
         ({"cheque_no": "TX-2"}, "cheque_date: a reference number (cheque_no) needs its date"),
         # REQ-006-D076
@@ -534,6 +551,28 @@ def test_an_update_breaking_a_rule_is_refused_before_a_write(
     assert result.error
     assert says in result.text
     assert erp.writes() == []
+
+
+# REQ-006-D100
+@pytest.mark.parametrize(
+    ("row", "says"),
+    [
+        ({"account": RENT, "debit": 1, "credit": 1}, ONE_SIDE),
+        ({"account": RENT}, ONE_SIDE),
+        ({"account": RENT, "debit": 0}, ONE_SIDE),
+        ({**PAY_RENT[0], "party": "CUST-0001"}, PARTY),
+        ({**PAY_RENT[0], "party_type": "Customer"}, PARTY),
+        ({**PAY_RENT[0], "reference_name": "X"}, REFERENCE),
+        ({**PAY_RENT[0], "reference_type": "Sales Invoice"}, REFERENCE),
+    ],
+)
+def test_an_updates_row_breaking_a_rule_reaches_no_erpnext(
+    mcp: Session, erp: FakeErpnext, row: dict[str, Any], says: str
+) -> None:
+    result = update(mcp, accounts=[row, PAY_RENT[1]])
+    assert result.error
+    assert says in result.text
+    assert erp.received == []
 
 
 # REQ-006-D076
@@ -575,6 +614,7 @@ def test_a_drafts_date_without_a_number_says_how_to_clear_it(
     assert not update(mcp, cheque_no="").error
 
 
+# REQ-001-D018, REQ-001-D019, REQ-001-D020
 # REQ-006-D057, REQ-006-D058, REQ-006-D059, REQ-006-D060, REQ-006-D061, REQ-006-D062
 @pytest.mark.parametrize(
     ("docstatus", "modified"),
@@ -598,12 +638,16 @@ def test_another_voucher_type_is_refused_naming_the_one_enterich_changes(
     assert erp.writes() == []
 
 
+# REQ-001-D013, REQ-001-D021, REQ-001-D047
 # REQ-006-D063
 @pytest.mark.parametrize("docstatus", [0, 1])
+@pytest.mark.parametrize("voucher_type", ["Journal Entry", "Bank Entry"])
 def test_another_companys_journal_entry_answers_as_unknown(
-    mcp: Session, erp: FakeErpnext, docstatus: int
+    mcp: Session, erp: FakeErpnext, docstatus: int, voucher_type: str
 ) -> None:
-    other = journal_entry("ACC-JV-2026-00012", docstatus=docstatus, company="Other AG")
+    other = journal_entry(
+        "ACC-JV-2026-00012", docstatus=docstatus, company="Other AG", voucher_type=voucher_type
+    )
     erp.add("Journal Entry", other)
     result = update(mcp, "ACC-JV-2026-00012", "2026-01-01 00:00:00.000000", user_remark="X")
     unknown = update(mcp, "ACC-JV-2026-09999", user_remark="X")
@@ -625,6 +669,7 @@ def test_a_multi_currency_draft_isnt_changed(mcp: Session, erp: FakeErpnext) -> 
     assert erp.writes() == []
 
 
+# REQ-001-D014
 def test_a_draft_another_user_created_isnt_updated(mcp: Session, erp: FakeErpnext) -> None:
     erp.docs["Journal Entry"][DRAFT]["owner"] = "bookkeeper@example.com"
     result = update(mcp, user_remark="Changed")
@@ -644,6 +689,7 @@ def test_only_drafts_can_be_updated(mcp: Session, erp: FakeErpnext) -> None:
     assert erp.writes() == []
 
 
+# REQ-001-D023, REQ-001-D024
 def test_a_stale_update_changes_nothing(mcp: Session, erp: FakeErpnext) -> None:
     result = update(mcp, modified="2026-10-28 10:00:00.000000", user_remark="Changed")
     assert result.error

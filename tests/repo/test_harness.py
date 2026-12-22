@@ -33,7 +33,7 @@ def test_the_inventory_reads_a_requirements_definition_of_done() -> None:
     tax = by_id["REQ-001-PRS-F022"]
     assert (tax.spec, tax.title) == ("req-001-core.md", "Tax summary")
     # The DoD's items, without its Verification and Evidence lines
-    assert len(tax.dod) == 7
+    assert len(tax.dod) == 13
     assert not any(item.startswith(("Verification", "Evidence")) for item in tax.dod)
 
 

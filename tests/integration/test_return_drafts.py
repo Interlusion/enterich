@@ -194,6 +194,7 @@ def update(mcp: Session, tool: str = "update_draft_sales_return", **arguments: A
 # create_draft_sales_return (REQ-004-PRS-F007)
 
 
+# REQ-001-D004, REQ-001-D044, REQ-001-D186
 # REQ-004-D041
 def test_a_create_sends_erpnexts_return_with_the_given_items(
     mcp: Session, erp: FakeErpnext
@@ -218,6 +219,7 @@ def test_a_create_sends_erpnexts_return_with_the_given_items(
     assert (mapping.method, mapping.params) == ("GET", {"source_name": INVOICE})
 
 
+# REQ-001-D189
 def test_an_item_code_in_another_case_is_returned(mcp: Session, erp: FakeErpnext) -> None:
     # REQ-001-PRS-F027: ERPNext compares names without regard to letter case
     erp.docs["Sales Invoice"].pop(SALES_DRAFT)
@@ -228,6 +230,7 @@ def test_an_item_code_in_another_case_is_returned(mcp: Session, erp: FakeErpnext
     assert post.body["items"] == lines(mapped, (0, 2), (2, 1))
 
 
+# REQ-001-D185
 def test_a_create_with_items_leaves_out_the_other_items(mcp: Session, erp: FakeErpnext) -> None:
     invoice(
         erp, "Sales Invoice", "ACC-SINV-2026-00008", [("v1", "SKU-1", 2.0), ("v2", "SKU-2", 1.0)]
@@ -243,6 +246,7 @@ def test_a_create_with_items_leaves_out_the_other_items(mcp: Session, erp: FakeE
     assert post.body["items"] == lines(mapped, (0, 1))
 
 
+# REQ-001-D184
 def test_a_create_without_items_returns_all_that_is_left(mcp: Session, erp: FakeErpnext) -> None:
     erp.docs["Sales Invoice"].pop(SALES_DRAFT)
     mapped = erp.mapped_return("Sales Invoice", INVOICE)
@@ -255,6 +259,7 @@ def test_a_create_without_items_returns_all_that_is_left(mcp: Session, erp: Fake
     assert post.body["remarks"] == "Damaged in transit"
 
 
+# REQ-001-D179
 def test_a_create_returns_the_draft(mcp: Session, erp: FakeErpnext) -> None:
     erp.docs["Sales Invoice"].pop(SALES_DRAFT)
     result = create(mcp, items=[{"item_code": "SKU-1", "qty": 1}]).data
@@ -266,6 +271,44 @@ def test_a_create_returns_the_draft(mcp: Session, erp: FakeErpnext) -> None:
     assert [(e["taxable_amount"], e["tax_amount"]) for e in result["tax_summary"]] == [(-50, -9.5)]
     assert result["url"].endswith(f"/desk/sales-invoice/{result['name']}")
     assert result["warnings"] == []
+
+
+# REQ-004-D052, REQ-005-D090
+@pytest.mark.parametrize("side", ["sales", "purchase"])
+def test_a_return_create_returns_exactly_the_catalogued_fields(
+    mcp: Session, erp: FakeErpnext, side: str
+) -> None:
+    doctype, draft, party = {
+        "sales": ("Sales Invoice", SALES_DRAFT, "customer"),
+        "purchase": ("Purchase Invoice", PURCHASE_DRAFT, "supplier"),
+    }[side]
+    erp.docs[doctype].pop(draft)
+    items = [{"item_code": "SKU-1", "qty": 1}]
+    dated = {} if side == "sales" else {"bill_no": "CN-1", "bill_date": "2026-10-20"}
+    result = create(mcp, f"create_draft_{side}_return", items=items, **dated)
+    assert not result.error, result.text
+    note = result.data
+    bought = side == "purchase"
+    assert set(note) == {
+        *("name", "modified", "status", "docstatus", "company", party, "posting_date"),
+        *("due_date", "currency", "net_total", "total_taxes_and_charges", "grand_total"),
+        *("taxes", "tax_summary", "items", "return_against", "url", "warnings", "truncated"),
+        "outside_text",
+        *(("bill_date",) if bought else ()),
+    }
+    [line], [tax], [summary] = note["items"], note["taxes"], note["tax_summary"]
+    assert set(line) == {
+        *("item_code", "qty", "rate", "amount", "is_free_item", "outside_text"),
+        *(("expense_account",) if bought else ()),
+    }
+    assert set(tax) == {
+        *("account_head", "rate", "tax_amount", "outside_text"),
+        *(("add_deduct_tax", "category") if bought else ()),
+    }
+    assert set(summary) == {"account_head", "rate", "taxable_amount", "tax_amount", "outside_text"}
+    assert note["outside_text"] == ({"bill_no": "CN-1"} if bought else {})
+    if bought:
+        assert note["bill_date"] == "2026-10-20"
 
 
 def test_the_return_tools_carry_their_annotations_and_say_how_to_retry(mcp: Session) -> None:
@@ -280,15 +323,22 @@ def test_the_return_tools_carry_their_annotations_and_say_how_to_retry(mcp: Sess
         assert "state` draft" in created["description"]
 
 
+# REQ-001-D209, REQ-001-D211
 @pytest.mark.parametrize(
     ("invoice", "says"),
     [
+        # REQ-001-D191
         ("ACC-SINV-2026-00003", "a draft"),
+        # REQ-001-D192
         ("ACC-SINV-2026-00004", "cancelled"),
+        # REQ-001-D193
         ("ACC-SINV-2026-00002", f"a return itself; give the invoice it returns ({INVOICE})."),
         # REQ-004-D044
+        # REQ-001-D195
         ("ACC-SINV-2026-00005", "POS"),
+        # REQ-001-D194
         ("ACC-SINV-2026-00006", "stock"),
+        # REQ-001-D196
         ("ACC-SINV-2026-00007", "doesn't exist"),
         ("ACC-SINV-2026-09999", "doesn't exist"),
     ],
@@ -305,15 +355,20 @@ def test_only_a_submitted_invoice_of_the_company_takes_a_return(
     assert [r for r in erp.received if r.path == SALES_RETURN_METHOD] == []
 
 
+# REQ-001-D210
 @pytest.mark.parametrize(
     ("items", "says"),
     [
+        # REQ-001-D200
         ([{"item_code": "SKU-9", "qty": 1}], "SKU-9 isn't on"),
+        # REQ-001-D201
         ([{"item_code": "SKU-1", "qty": 5}], "5 of SKU-1 can't be returned; 4 left"),
         ([{"item_code": "SKU-2", "qty": 1}], "1 of SKU-2 can't be returned; 0 left"),
+        # REQ-001-D198
         ([{"item_code": "SKU-1", "qty": 1}] * 2, "give each item once; SKU-1 is given twice."),
         # REQ-001-PRS-F027: one item in two letter cases is given twice
         (
+            # REQ-001-D199
             [{"item_code": "SKU-1", "qty": 1}, {"item_code": "sku-1", "qty": 1}],
             "give each item once; SKU-1, sku-1 is given twice.",
         ),
@@ -329,6 +384,7 @@ def test_items_are_returned_at_most_as_far_as_left(
     assert erp.writes() == []
 
 
+# REQ-001-D197, REQ-001-D209
 def test_an_invoice_with_nothing_left_is_refused(mcp: Session, erp: FakeErpnext) -> None:
     erp.docs["Sales Invoice"]["ACC-SINV-2026-00002"]["items"] += [
         {"item_code": "SKU-1", "qty": -2.0, "rate": 50.0, "sales_invoice_item": "r1"},
@@ -344,9 +400,12 @@ def test_an_invoice_with_nothing_left_is_refused(mcp: Session, erp: FakeErpnext)
 @pytest.mark.parametrize(
     ("arguments", "says"),
     [
+        # REQ-001-D190
         ({"items": [{"item_code": "SKU-1", "qty": 0}]}, "items.0.qty: "),
+        # REQ-001-D190
         ({"items": [{"item_code": "SKU-1", "qty": -1}]}, "items.0.qty: "),
         (
+            # REQ-001-D085
             {"items": [{"item_code": "SKU-1", "qty": 1.0001}]},
             "items.0.qty: Decimal input should have no more than 3 decimal places",
         ),
@@ -395,6 +454,7 @@ def test_submitted_and_cancelled_returns_arent_duplicates(mcp: Session, erp: Fak
     assert result.data["warnings"] == []
 
 
+# REQ-001-D030, REQ-001-D031
 def test_allow_duplicate_creates_and_warns(mcp: Session, erp: FakeErpnext) -> None:
     result = create(mcp, items=[{"item_code": "SKU-1", "qty": 1}], allow_duplicate=True)
     [warning] = result.data["warnings"]
@@ -427,7 +487,9 @@ def test_a_return_counts_with_the_sales_invoices(limited: Session, erp: FakeErpn
 # create_draft_purchase_return (REQ-005-PRS-F008, REQ-001-PRS-F005)
 
 
+# REQ-001-D004, REQ-001-D044
 # REQ-005-D059
+# REQ-001-D237
 def test_a_debit_note_sends_erpnexts_return_with_the_credit_notes_number(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -513,6 +575,7 @@ def test_a_debit_note_without_a_number_keeps_the_invoices(mcp: Session, erp: Fak
     assert post.body["items"][0]["qty"] == -2
 
 
+# REQ-001-D179
 def test_a_reverse_charge_debit_notes_tax_summary_is_negative_on_both_rows(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -546,9 +609,11 @@ def test_a_reverse_charge_debit_notes_tax_summary_is_negative_on_both_rows(
     assert summary(mcp.call("get_purchase_invoice", {"name": draft["name"]}).data) == negative
 
 
+# REQ-001-D209, REQ-001-D211
 # REQ-005-D063
 @pytest.mark.parametrize(
     ("invoice", "says"),
+    # REQ-001-D194, REQ-001-D195
     [("ACC-PINV-2026-00002", "stock"), ("ACC-PINV-2026-00003", "paid")],
 )
 def test_a_purchase_invoice_that_updated_stock_or_was_paid_takes_no_return(
@@ -559,6 +624,7 @@ def test_a_purchase_invoice_that_updated_stock_or_was_paid_takes_no_return(
     assert result.text.startswith("return_against: ")
     assert says in result.text
     assert erp.writes() == []
+    assert [r for r in erp.received if r.path == DEBIT_NOTE_METHOD] == []
 
 
 # REQ-005-D066
@@ -591,21 +657,78 @@ def test_submitted_and_cancelled_debit_notes_arent_duplicates(
     assert len(erp.writes(PURCHASES)) == 1
 
 
-def test_a_debit_note_sent_again_is_refused_naming_the_first_draft(
-    mcp: Session, erp: FakeErpnext
+# REQ-001-D026, REQ-001-D027
+@pytest.mark.parametrize("doctype", SIDES)
+def test_a_return_sent_again_is_refused_naming_the_first_draft(
+    mcp: Session, erp: FakeErpnext, doctype: str
 ) -> None:
-    erp.docs["Purchase Invoice"].pop(PURCHASE_DRAFT)
-    first = create(mcp, "create_draft_purchase_return").data
-    again = create(mcp, "create_draft_purchase_return")
+    erp.docs[doctype].pop(numbered(doctype, 20))
+    first = create(mcp, tool(doctype)).data
+    again = create(mcp, tool(doctype))
     assert again.error
-    assert again.text.startswith("allow_duplicate: ")
-    assert first["name"] in again.text
-    assert len(erp.writes(PURCHASES)) == 1
+    assert again.text == BY_INVOICE.refusal(first["name"])
+    assert len(erp.writes(f"/api/resource/{doctype}")) == 1
+
+
+# REQ-001-D010
+@pytest.mark.parametrize("doctype", SIDES)
+def test_a_return_create_returns_its_number_modified_totals_and_link(
+    mcp: Session, erp: FakeErpnext, doctype: str
+) -> None:
+    erp.docs[doctype].pop(numbered(doctype, 20))
+    draft = create(mcp, tool(doctype)).data
+    stored = erp.docs[doctype][draft["name"]]
+    totals = ("net_total", "total_taxes_and_charges", "grand_total")
+    assert draft["modified"] == stored["modified"]
+    assert [draft[t] for t in totals] == [stored[t] for t in totals]
+    assert draft["grand_total"] < 0
+    assert [t["tax_amount"] for t in draft["taxes"]] == [t["tax_amount"] for t in stored["taxes"]]
+    desk = doctype.lower().replace(" ", "-")
+    assert draft["url"] == f"https://erp.example.com/desk/{desk}/{draft['name']}"
+
+
+# REQ-001-D130, REQ-001-D164, REQ-001-D171
+@pytest.mark.parametrize("doctype", SIDES)
+@pytest.mark.parametrize("kind", ["create", "update"])
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"taxes": []},  # a template without its rows, as a Tax Rule's
+        {"marked": 1},  # rows ERPNext added from the items' item tax templates
+    ],
+    ids=["template without rows", "item tax rows"],
+)
+def test_a_return_carries_none_of_the_invoice_drafts_warnings(
+    mcp: Session, erp: FakeErpnext, doctype: str, kind: str, fields: dict[str, Any]
+) -> None:
+    # REQ-001-PRS-F016, REQ-001-PRS-F020, REQ-001-PRS-F021: the rates and the taxes are the
+    # invoice's, a rate of 0 among them
+    name = numbered(doctype, 8)
+    invoice(erp, doctype, name, [("n1", "SKU-1", 1.0)])
+    stored = erp.docs[doctype][name]
+    stored["items"][0].update(rate=0.0, amount=0.0)
+    if "marked" in fields:
+        stored["taxes"][0]["set_by_item_tax_template"] = 1
+    else:
+        stored["taxes"] = []
+    assert stored["taxes_and_charges"]
+    draft = mcp.call(tool(doctype), {"return_against": name}).data
+    if kind == "update":
+        given = {"name": draft["name"], "modified": draft["modified"], "remarks": "Checked"}
+        draft = mcp.call(tool(doctype, "update"), given).data
+    saved = erp.docs[doctype][draft["name"]]
+    assert [r["rate"] for r in draft["items"]] == [0]
+    assert [bool(t.get("set_by_item_tax_template")) for t in saved["taxes"]] == (
+        [True] if "marked" in fields else []
+    )
+    assert saved["taxes_and_charges"]
+    assert draft["warnings"] == []
 
 
 # ERPNext's mapping makes a new draft only (REQ-001-PRS-F006)
 
 
+# REQ-001-D039, REQ-001-D040
 @pytest.mark.parametrize("doctype", SIDES)
 def test_a_mapping_that_amends_or_submits_is_sent_as_a_new_draft(
     mcp: Session, erp: FakeErpnext, monkeypatch: pytest.MonkeyPatch, doctype: str
@@ -631,6 +754,7 @@ def test_a_mapping_that_amends_or_submits_is_sent_as_a_new_draft(
 # update_draft_sales_return, update_draft_purchase_return
 
 
+# REQ-001-D016, REQ-001-D212
 # REQ-004-D042
 # REQ-005-D057
 @pytest.mark.parametrize("doctype", SIDES)
@@ -650,6 +774,7 @@ def test_an_update_with_items_sends_the_rows_of_erpnexts_return(
     assert [(r["item_code"], r["qty"]) for r in result.data["items"]] == [("SKU-1", -2)]
 
 
+# REQ-001-D016, REQ-001-D213, REQ-001-D232
 # REQ-004-D043
 # REQ-005-D058
 @pytest.mark.parametrize("doctype", SIDES)
@@ -710,6 +835,7 @@ def test_an_update_without_a_change_is_refused(mcp: Session, erp: FakeErpnext) -
     assert erp.received == []
 
 
+# REQ-001-D222
 def test_an_update_beyond_what_is_left_is_refused(mcp: Session, erp: FakeErpnext) -> None:
     result = update(mcp, items=[{"item_code": "SKU-1", "qty": 5}])
     assert result.error
@@ -718,6 +844,7 @@ def test_an_update_beyond_what_is_left_is_refused(mcp: Session, erp: FakeErpnext
     assert erp.writes() == []
 
 
+# REQ-001-D224, REQ-001-D225, REQ-001-D227
 @pytest.mark.parametrize(
     ("tool", "draft", "names"),
     [
@@ -735,6 +862,7 @@ def test_the_invoice_updates_refuse_a_return(
     assert erp.writes() == []
 
 
+# REQ-001-D226, REQ-001-D227
 @pytest.mark.parametrize(
     ("tool", "doctype", "invoice", "names"),
     [
@@ -764,18 +892,39 @@ def test_the_return_updates_refuse_an_invoice(
     assert erp.writes() == []
 
 
-def test_a_return_another_user_created_isnt_updated(mcp: Session, erp: FakeErpnext) -> None:
-    erp.docs["Sales Invoice"][SALES_DRAFT]["owner"] = "someone@example.com"
-    result = update(mcp, remarks="Changed")
+# REQ-001-D014
+@pytest.mark.parametrize("doctype", SIDES)
+def test_a_return_another_user_created_isnt_updated(
+    mcp: Session, erp: FakeErpnext, doctype: str
+) -> None:
+    draft = SALES_DRAFT if doctype == "Sales Invoice" else PURCHASE_DRAFT
+    erp.docs[doctype][draft]["owner"] = "someone@example.com"
+    result = update(mcp, tool(doctype, "update"), remarks="Changed")
     assert result.error
     assert "created by another user" in result.text
     assert erp.writes() == []
-    assert erp.docs["Sales Invoice"][SALES_DRAFT]["owner"] != AGENT
+    assert erp.docs[doctype][draft]["owner"] != AGENT
+
+
+# REQ-001-D013, REQ-001-D047
+@pytest.mark.parametrize("doctype", SIDES)
+def test_another_companys_return_answers_as_unknown(
+    mcp: Session, erp: FakeErpnext, doctype: str
+) -> None:
+    draft = SALES_DRAFT if doctype == "Sales Invoice" else PURCHASE_DRAFT
+    erp.docs[doctype][draft]["company"] = "Other AG"
+    result = update(mcp, tool(doctype, "update"), remarks="Changed")
+    unknown = update(mcp, tool(doctype, "update"), name="ACC-9999", remarks="Changed")
+    assert result.error
+    assert result.text.startswith("name: ")
+    assert result.text.replace(draft, "") == unknown.text.replace("ACC-9999", "")
+    assert erp.writes() == []
 
 
 # What is left, and from which rows (REQ-001-PRS-F023, REQ-001-PRS-F024)
 
 
+# REQ-001-D187
 def test_a_free_item_row_is_taken_after_the_paid_one(mcp: Session, erp: FakeErpnext) -> None:
     invoice(
         erp, "Sales Invoice", "ACC-SINV-2026-00008", [("f1", "SKU-1", 1.0), ("f2", "SKU-1", 2.0)]
@@ -790,6 +939,7 @@ def test_a_free_item_row_is_taken_after_the_paid_one(mcp: Session, erp: FakeErpn
     assert [(r["sales_invoice_item"], r["qty"]) for r in post.body["items"]] == [("f2", -1)]
 
 
+# REQ-001-D188
 @pytest.mark.parametrize("items", [[{"item_code": "SKU-1", "qty": 0.2}], None])
 def test_what_is_left_carries_no_binary_residue(
     mcp: Session, erp: FakeErpnext, items: list[dict[str, Any]] | None
@@ -856,6 +1006,7 @@ def test_a_rows_stock_quantity_is_what_is_taken_in_the_stock_uom(
 ACTUAL = {"charge_type": "Actual", "account_head": "Freight - EX", "rate": 0.0, "tax_amount": 20.0}
 
 
+# REQ-001-D202, REQ-001-D203, REQ-001-D204, REQ-001-D205, REQ-001-D210
 @pytest.mark.parametrize("doctype", SIDES)
 @pytest.mark.parametrize(
     "fixed",
@@ -882,6 +1033,7 @@ def test_an_invoice_with_a_fixed_amount_is_returned_only_whole(
     assert not mcp.call(tool(doctype), {"return_against": name}).error
 
 
+# REQ-001-D206, REQ-001-D207, REQ-001-D209
 @pytest.mark.parametrize("doctype", SIDES)
 @pytest.mark.parametrize(
     "fixed",
@@ -912,6 +1064,7 @@ def test_a_partly_returned_invoice_with_a_fixed_amount_takes_no_return(
     assert erp.writes() == []
 
 
+# REQ-001-D206
 @pytest.mark.parametrize("doctype", SIDES)
 @pytest.mark.parametrize(
     ("taken", "says", "not_says"),
@@ -934,6 +1087,7 @@ def test_a_returned_invoice_with_a_fixed_amount_is_refused_down_to_its_last_unit
     assert erp.writes() == []
 
 
+# REQ-001-D208
 def test_a_discount_given_as_a_percentage_is_returned_in_part(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -948,6 +1102,7 @@ def test_a_discount_given_as_a_percentage_is_returned_in_part(
 # Posting time
 
 
+# REQ-001-D229
 @pytest.mark.parametrize("doctype", SIDES)
 def test_a_return_dated_the_invoices_day_carries_its_posting_time(
     mcp: Session, erp: FakeErpnext, doctype: str
@@ -960,6 +1115,7 @@ def test_a_return_dated_the_invoices_day_carries_its_posting_time(
     assert (post.body["posting_date"], post.body["posting_time"]) == (TODAY, "09:30:00")
 
 
+# REQ-001-D231
 def test_a_return_dated_later_keeps_the_mapped_posting_time(mcp: Session, erp: FakeErpnext) -> None:
     erp.docs["Sales Invoice"].pop(SALES_DRAFT)
     erp.docs["Sales Invoice"][INVOICE]["posting_time"] = "09:30:00"
@@ -969,6 +1125,7 @@ def test_a_return_dated_later_keeps_the_mapped_posting_time(mcp: Session, erp: F
     assert post.body["posting_time"] == erp.mapped_return("Sales Invoice", INVOICE)["posting_time"]
 
 
+# REQ-001-D230
 def test_an_update_to_the_invoices_day_carries_its_posting_time(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -987,6 +1144,7 @@ def test_an_update_to_the_invoices_day_carries_its_posting_time(
 # Updates check the invoice again
 
 
+# REQ-001-D216, REQ-001-D217, REQ-001-D218, REQ-001-D219
 @pytest.mark.parametrize("doctype", SIDES)
 @pytest.mark.parametrize(
     "change", [{"items": [{"item_code": "SKU-1", "qty": 1}]}, {"posting_date": "2026-10-27"}]
@@ -1017,6 +1175,51 @@ def test_an_update_refuses_an_invoice_a_create_refuses(
     assert [r for r in erp.received if r.path == method] == []
 
 
+# REQ-001-D220, REQ-001-D221
+@pytest.mark.parametrize("doctype", SIDES)
+@pytest.mark.parametrize(
+    "change", [{"items": [{"item_code": "SKU-1", "qty": 1}]}, {"posting_date": "2026-10-27"}]
+)
+@pytest.mark.parametrize("ruled_out", ["stock", "kind"])
+def test_an_update_refuses_an_invoice_that_updated_stock_or_is_of_a_kind_ruled_out(
+    mcp: Session, erp: FakeErpnext, doctype: str, change: dict[str, Any], ruled_out: str
+) -> None:
+    sales = doctype == "Sales Invoice"
+    field, says = ("is_pos", "POS") if sales else ("is_paid", "paid")
+    if ruled_out == "stock":
+        field, says = "update_stock", "stock"
+    erp.docs[doctype][INVOICE if sales else BILL][field] = 1
+    result = update(mcp, tool(doctype, "update"), **change)
+    assert result.error
+    assert result.text.startswith("return_against: ")
+    assert says in result.text
+    assert erp.writes() == []
+
+
+# REQ-001-D214, REQ-001-D215
+@pytest.mark.parametrize("doctype", SIDES)
+def test_an_update_of_neither_items_nor_posting_date_reads_no_invoice(
+    mcp: Session, erp: FakeErpnext, doctype: str
+) -> None:
+    result = update(mcp, tool(doctype, "update"), remarks="Checked")
+    assert not result.error, result.text
+    [put] = erp.writes(f"/api/resource/{doctype}")
+    assert put.body == {"remarks": "Checked", "modified": MODIFIED}
+    read = [r.params["name"] for r in erp.received if "name" in r.params]
+    assert read == [numbered(doctype, 20)]
+
+
+# REQ-001-D228
+@pytest.mark.parametrize("doctype", SIDES)
+def test_an_update_takes_no_return_against(mcp: Session, erp: FakeErpnext, doctype: str) -> None:
+    other = numbered(doctype, 2)
+    result = update(mcp, tool(doctype, "update"), return_against=other, remarks="Changed")
+    assert result.error
+    assert result.text == "Invalid input. return_against: Extra inputs are not permitted"
+    assert erp.received == []
+
+
+# REQ-001-D223, REQ-001-D227
 @pytest.mark.parametrize("doctype", SIDES)
 def test_a_return_against_no_invoice_isnt_updated(
     mcp: Session, erp: FakeErpnext, doctype: str
@@ -1046,15 +1249,20 @@ def test_a_return_without_its_invoice_is_refused_without_naming_none(
 # The purchase side's refusals (REQ-005-PRS-F008)
 
 
+# REQ-001-D209, REQ-001-D211
 @pytest.mark.parametrize(
     ("invoice_fields", "says"),
     [
+        # REQ-001-D191
         ({"docstatus": 0, "status": "Draft"}, "a draft"),
+        # REQ-001-D192
         ({"docstatus": 2, "status": "Cancelled"}, "cancelled"),
         (
             {"is_return": 1, "return_against": "ACC-PINV-2026-00002"},
+            # REQ-001-D193
             "a return itself; give the invoice it returns (ACC-PINV-2026-00002).",
         ),
+        # REQ-001-D196
         ({"company": "Other AG"}, "doesn't exist"),
         # REQ-005-D064
         ({"on_hold": 1, "release_date": "2026-11-30"}, "on hold"),
@@ -1073,11 +1281,14 @@ def test_only_a_submitted_purchase_invoice_of_the_company_takes_a_return(
     assert [r for r in erp.received if r.path == DEBIT_NOTE_METHOD] == []
 
 
+# REQ-001-D210
 @pytest.mark.parametrize("kind", ["create", "update"])
 @pytest.mark.parametrize(
     ("items", "says"),
     [
+        # REQ-001-D200
         ([{"item_code": "SKU-9", "qty": 1}], "SKU-9 isn't on"),
+        # REQ-001-D201
         ([{"item_code": "SKU-1", "qty": 3}], "3 of SKU-1 can't be returned; 2 left"),
     ],
 )
@@ -1096,6 +1307,7 @@ def test_a_debit_note_returns_items_at_most_as_far_as_left(
     assert erp.writes() == []
 
 
+# REQ-001-D197, REQ-001-D209
 def test_a_purchase_invoice_with_nothing_left_is_refused(mcp: Session, erp: FakeErpnext) -> None:
     erp.docs["Purchase Invoice"][PURCHASE_DRAFT].update(docstatus=1, status="Return")
     erp.docs["Purchase Invoice"][PURCHASE_DRAFT]["items"][0]["qty"] = -2.0
@@ -1150,6 +1362,38 @@ def test_a_debit_note_with_a_known_number_is_a_duplicate(
     ]
 
 
+OTHER_BILLS = [
+    # REQ-005-D085, REQ-005-D088
+    pytest.param({"docstatus": 2, "status": "Cancelled"}, id="cancelled"),
+    # REQ-005-D086, REQ-005-D094
+    pytest.param({"supplier": "SUPP-0002"}, id="another supplier's"),
+    # REQ-005-D087, REQ-005-D095
+    pytest.param({"company": "Other AG"}, id="another company's"),
+]
+
+
+@pytest.mark.parametrize("recorded", OTHER_BILLS)
+def test_a_debit_note_with_another_bills_number_goes_through(
+    mcp: Session, erp: FakeErpnext, recorded: dict[str, Any]
+) -> None:
+    erp.docs["Purchase Invoice"].pop(PURCHASE_DRAFT)
+    credit_note(erp, **recorded)
+    items = [{"item_code": "SKU-1", "qty": 1}]
+    result = create(mcp, "create_draft_purchase_return", items=items, bill_no="CN-77")
+    assert not result.error, result.text
+    assert result.data["warnings"] == []
+
+
+@pytest.mark.parametrize("recorded", OTHER_BILLS)
+def test_a_debit_note_update_with_another_bills_number_doesnt_warn(
+    mcp: Session, erp: FakeErpnext, recorded: dict[str, Any]
+) -> None:
+    credit_note(erp, **recorded)
+    result = update(mcp, "update_draft_purchase_return", bill_no="CN-77")
+    assert not result.error, result.text
+    assert result.data["warnings"] == []
+
+
 # REQ-005-D074
 def test_a_debit_note_matching_twice_is_refused_naming_both(mcp: Session, erp: FakeErpnext) -> None:
     # REQ-005-PRS-F009, REQ-001-PRS-F005: the refusal names every match, not the first alone
@@ -1166,6 +1410,7 @@ def test_a_debit_note_matching_twice_is_refused_naming_both(mcp: Session, erp: F
 
 
 # REQ-005-D072, REQ-005-D073
+# REQ-001-D030, REQ-001-D031
 @pytest.mark.parametrize("recorded", RECORDED, ids=["draft", "submitted"])
 def test_a_debit_note_with_a_known_number_is_created_when_allowed(
     mcp: Session, erp: FakeErpnext, recorded: dict[str, Any]
@@ -1184,8 +1429,12 @@ def test_a_debit_note_with_a_known_number_is_created_when_allowed(
     assert warning == BY_BILL.warning("ACC-PINV-2026-00009")
 
 
-# REQ-005-D075, REQ-005-D076
-@pytest.mark.parametrize("recorded", RECORDED, ids=["draft", "submitted"])
+# REQ-005-D075, REQ-005-D076, REQ-005-D089
+@pytest.mark.parametrize(
+    "recorded",
+    [*RECORDED, {"docstatus": 1, "status": "Return", "is_return": 1}],
+    ids=["draft", "submitted", "return"],
+)
 def test_a_debit_note_update_with_a_known_number_warns(
     mcp: Session, erp: FakeErpnext, recorded: dict[str, Any]
 ) -> None:

@@ -24,7 +24,7 @@ The version lives in one place: `version` in `pyproject.toml`, set with `uv vers
 
 ## Steps
 
-1. **On a branch:** run `uv version X.Y.Z` and set `version` and the image tag in `server.json` to X.Y.Z (a repository test checks that they agree); check the `Unreleased` section against the `feat` and `fix` commits since the last tag (`git log --oneline vLAST.. | grep -E '^[0-9a-f]+ (feat|fix)'`), then move it to `## [X.Y.Z] - YYYY-MM-DD` in `CHANGELOG.md` and add the compare link; the README's tool list is checked against `tests/snapshots/tools.json` by the tests. Open a pull request (`chore: release vX.Y.Z`); merge when CI is green.
+1. **On a branch:** run `uv version X.Y.Z` and set `version` and the image tag in `server.json` to X.Y.Z (a repository test checks that they agree); check the `Unreleased` section against the `feat` and `fix` commits since the last tag (`git log --oneline vLAST.. | grep -E '^[0-9a-f]+ (feat|fix)'`), then move it to `## [X.Y.Z] - YYYY-MM-DD` in `CHANGELOG.md` and add the compare link; the README's tool list is checked against `tests/snapshots/tools.json` by the tests; check the cases of the specs' Definitions of Done marked "(inspection)" (`grep -n "(inspection)$" docs/specs/req-*.md`), which no test proves. Open a pull request (`chore: release vX.Y.Z`); merge when CI is green.
 2. **Tag the merge commit on `main`:**
    ```sh
    git switch main && git pull --ff-only

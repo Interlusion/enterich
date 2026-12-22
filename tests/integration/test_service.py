@@ -16,6 +16,7 @@ from importlib.metadata import version as installed
 from typing import Any
 
 import httpx2
+import jwt
 import pytest
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from mcp import MCPDeprecationWarning
@@ -26,7 +27,16 @@ from enterich.auth import Verifier
 from enterich.tools import names
 from tests.conftest import Logs
 from tests.fakes.erpnext import FakeErpnext
-from tests.fakes.jwks import FakeJwks, Signer, claims, rsa_signer, token
+from tests.fakes.jwks import (
+    FakeJwks,
+    Signer,
+    certificate,
+    claims,
+    ec_signer,
+    rsa_signer,
+    token,
+    token_of_length,
+)
 from tests.fakes.settings import API_KEY, API_SECRET, CLIENT_ID, ISSUER, RESOURCE_URL, settings
 from tests.integration.mcp import ACCEPT, BASE, METADATA, VERSION, bearer, client
 
@@ -314,6 +324,7 @@ def test_rejection_lines_stay_short_whatever_the_claims(
     assert len(lines[0]) <= 300
 
 
+# REQ-002-D201
 def test_a_long_subject_and_client_are_cut_to_64_characters(
     jwks: FakeJwks, signer: Signer, logs: Logs
 ) -> None:
@@ -440,16 +451,18 @@ def local_jwks(jwks: FakeJwks) -> Iterator[LocalJwks]:
     server.server_close()
 
 
-# REQ-002-D039
+# REQ-002-D039, REQ-002-D155
 def test_the_jwks_client_follows_no_redirect(
     local_jwks: LocalJwks, signer: Signer, logs: Logs
 ) -> None:
     """REQ-002-PRS-NF001: keys come from the configured JWKS URL and no other source."""
     local_jwks.redirect = True
     with TestClient(create_app(settings(jwks_url=local_jwks.url)), base_url=BASE) as c:
-        response = initialize(c, token(signer), "2025-11-25")
+        t = token(signer)
+        response = initialize(c, t, "2025-11-25")
     assert response.status_code == 503
     assert local_jwks.paths == ["/certs"]
+    assert_no_part_of(t, logs, response)
 
 
 def test_the_jwks_client_takes_no_proxy_from_the_environment(
@@ -485,7 +498,7 @@ def test_a_jwks_fetch_has_a_time_limit(
     assert None not in limits[0].values()
 
 
-# REQ-002-D151, REQ-002-D172, REQ-002-D173
+# REQ-002-D151, REQ-002-D173
 def test_healthz_needs_nothing(jwks: FakeJwks, erpnext: FakeErpnext, logs: Logs) -> None:
     jwks.down = True
     erpnext.raw = (503, b"")
@@ -497,9 +510,20 @@ def test_healthz_needs_nothing(jwks: FakeJwks, erpnext: FakeErpnext, logs: Logs)
     assert logs.events("rejection") == []
 
 
-# REQ-002-D041, REQ-002-D150
-def test_unreachable_jwks_gets_503_not_401(jwks: FakeJwks, signer: Signer, logs: Logs) -> None:
+# REQ-002-D172
+def test_healthz_answers_without_a_token(jwks: FakeJwks, erpnext: FakeErpnext) -> None:
     jwks.down = True
+    erpnext.raw = (503, b"")
+    with client(jwks, erpnext=erpnext) as c:
+        assert c.get("/healthz").status_code == 200
+
+
+# REQ-002-D041, REQ-002-D150
+@pytest.mark.parametrize("failure", ["down", "unreachable"])
+def test_unreachable_jwks_gets_503_not_401(
+    jwks: FakeJwks, signer: Signer, logs: Logs, failure: str
+) -> None:
+    setattr(jwks, failure, True)
     with client(jwks) as c:
         response = c.post("/mcp", headers=bearer(token(signer)), json={})
     assert response.status_code == 503
@@ -531,7 +555,23 @@ def not_a_jwt(signer: Signer) -> str:
     return f"!.{payload}.{signature}"
 
 
-# Every token case of REQ-002-PRS-NF001, with the status it gets.
+def within_the_leeway(signer: Signer, claim: str, offset: int) -> str:
+    return token(signer, None, **{claim: int(time.time()) + offset})
+
+
+def signed_by_its_own_header(header: str) -> str:
+    attacker = rsa_signer("key-1", key=1)
+    embedded = attacker.jwk() if header == "jwk" else [certificate(attacker)]
+    return token(attacker, headers={header: embedded})
+
+
+def without_kid(signer: Signer) -> str:
+    return jwt.encode(claims(), signer.key, algorithm=signer.alg)
+
+
+# Every token case of REQ-002-PRS-NF001 that TOKEN_SETTINGS can bring about, with the
+# status it gets; the other tests citing REQ-002-D155 have the rest.
+TOKEN_SETTINGS = {"token_algorithms": "RS256,ES256", "clock_leeway": "30"}
 TOKEN_CASES: dict[str, tuple[Callable[[Signer], str], int]] = {
     "valid": (lambda s: token(s), 200),
     "header typ application/at+jwt": (
@@ -540,6 +580,19 @@ TOKEN_CASES: dict[str, tuple[Callable[[Signer], str], int]] = {
     ),
     "jku header": (lambda s: token(s, headers={"jku": "https://attacker.example.net/"}), 200),
     "x5u header": (lambda s: token(s, headers={"x5u": "https://attacker.example.net/"}), 200),
+    "header typ AT+JWT": (lambda s: token(s, headers={"typ": "AT+JWT"}, typ=None), 200),
+    "client_id alone": (lambda s: token(s, azp=None, client_id=CLIENT_ID), 200),
+    "8 KiB": (lambda s: token_of_length(s, 8 * 1024), 200),
+    "expired within the leeway": (lambda s: within_the_leeway(s, "exp", -15), 200),
+    "nbf within the leeway": (lambda s: within_the_leeway(s, "nbf", 15), 200),
+    "iat within the leeway": (lambda s: within_the_leeway(s, "iat", 15), 200),
+    "signed by its jwk header": (lambda _: signed_by_its_own_header("jwk"), 401),
+    "signed by its x5c header": (lambda _: signed_by_its_own_header("x5c"), 401),
+    "an algorithm the key doesn't name": (
+        lambda s: token(Signer(s.kid, ec_signer().key, "ES256")),
+        401,
+    ),
+    "no kid": (without_kid, 401),
     # REQ-002-D001
     "wrong issuer": (lambda s: token(s, iss="https://id.example.com/realms/other"), 401),
     # REQ-002-D002
@@ -636,7 +689,7 @@ def test_no_token_part_reaches_the_log_or_responses(
 ) -> None:
     make, status = TOKEN_CASES[case]
     t = make(signer)
-    with client(jwks) as c:
+    with client(jwks, settings(**TOKEN_SETTINGS)) as c:
         response = list_tools(c, t, VERSION)
     assert response.status_code == status
     assert_no_part_of(t, logs, response)

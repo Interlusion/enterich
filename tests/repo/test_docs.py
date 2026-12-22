@@ -44,6 +44,7 @@ def catalogue() -> dict[str, tuple[set[str], set[str]]]:
     return found
 
 
+# REQ-001-D256
 def test_each_operations_inputs_in_its_catalogue_are_its_published_schemas() -> None:
     published: list[dict[str, Any]] = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     listed = catalogue()
@@ -93,13 +94,14 @@ NEXT_KEY = re.compile(r"^\| \*\*Next case key\*\* \| D(\d{3,}) \|$", re.M)
 
 
 def keyed() -> dict[str, tuple[int, list[inventory.Requirement]]]:
-    """The specs whose cases have keys, by ID (`REQ-003`): the number of the header's next
-    key, and the product requirements. A spec without the header's row has no keys yet."""
+    """Every spec by ID (`REQ-003`): the number of its header's next key, and its product
+    requirements."""
     found: dict[str, tuple[int, list[inventory.Requirement]]] = {}
     for spec in sorted(SPECS.glob("req-*.md")):
-        if following := NEXT_KEY.search(spec.read_text(encoding="utf-8")):
-            prs = [r for r in inventory.requirements() if r.spec == spec.name and "-PRS-" in r.id]
-            found[spec.name[:7].upper()] = (int(following[1]), prs)
+        following = NEXT_KEY.search(spec.read_text(encoding="utf-8"))
+        assert following is not None, f"{spec.name}: no Next case key in its header"
+        prs = [r for r in inventory.requirements() if r.spec == spec.name and "-PRS-" in r.id]
+        found[spec.name[:7].upper()] = (int(following[1]), prs)
     return found
 
 
@@ -107,7 +109,7 @@ def case_keys() -> set[str]:
     return {key for _, prs in keyed().values() for r in prs for key in r.keys}
 
 
-def test_each_case_of_a_keyed_spec_has_a_key_of_its_own_and_names_no_test() -> None:
+def test_each_case_has_a_key_of_its_own_and_names_no_test() -> None:
     for spec, (following, prs) in keyed().items():
         keys = [key for r in prs for key in r.keys]
         assert [r.id for r in prs if not r.dod] == [], f"{spec}: without a case"
@@ -125,8 +127,7 @@ def test_every_case_key_cited_exists() -> None:
         f"{path.relative_to(ROOT)}: {key}"
         for path in [*cited_docs(), *sorted(p for p in code if p not in inventory.LEFT_OUT)]
         for key in sorted(set(inventory.CASE.findall(path.read_text(encoding="utf-8"))))
-        # A placeholder in the rules (AGENTS.md, the specs index) until its spec has keys
-        if key not in known and key[:7] in keyed()
+        if key not in known
     ]
     assert unknown == []
 
