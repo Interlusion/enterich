@@ -30,6 +30,7 @@ def erp(erpnext: FakeErpnext) -> FakeErpnext:
 # list_items
 
 
+# REQ-003-D001
 def test_list_items_sends_exactly_the_catalogued_call(mcp: Session, erp: FakeErpnext) -> None:
     mcp.call("list_items")
     [call] = erp.received
@@ -41,6 +42,7 @@ def test_list_items_sends_exactly_the_catalogued_call(mcp: Session, erp: FakeErp
     assert (call.param("limit_start"), call.param("limit_page_length")) == ("0", "21")
 
 
+# REQ-003-D002
 def test_list_items_returns_records_with_outside_text_apart(mcp: Session) -> None:
     result = mcp.call("list_items").data
     assert (result["count"], result["offset"], result["has_more"]) == (3, 0, False)
@@ -81,6 +83,7 @@ def test_paging_reports_more(mcp: Session, erp: FakeErpnext) -> None:
     ) == ("2", "3")
 
 
+# REQ-003-D003, REQ-003-D004
 def test_search_matches_code_or_name_literally(mcp: Session, erp: FakeErpnext) -> None:
     erp.add("Item", item("PROMO-1", item_name="50% off"))
     erp.add("Item", item("PROMO-2", item_name="500 units"))
@@ -92,6 +95,7 @@ def test_search_matches_code_or_name_literally(mcp: Session, erp: FakeErpnext) -
     ]
 
 
+# REQ-003-D005
 def test_disabled_items_are_left_out_unless_asked_for(mcp: Session, erp: FakeErpnext) -> None:
     erp.add("Item", item("OLD-1", disabled=1))
     assert "OLD-1" not in [i["item_code"] for i in mcp.call("list_items").data["records"]]
@@ -154,6 +158,7 @@ def test_an_erpnext_refusal_reaches_the_agent(mcp: Session, erp: FakeErpnext) ->
 # get_item
 
 
+# REQ-003-D006
 def test_get_item_sends_exactly_the_catalogued_calls(mcp: Session, erp: FakeErpnext) -> None:
     mcp.call("get_item", {"item_code": "SKU-1"})
     got, templates = erp.received
@@ -173,6 +178,7 @@ def test_an_item_without_item_tax_rows_makes_one_call(mcp: Session, erp: FakeErp
     assert len(erp.received) == 1
 
 
+# REQ-003-D010
 def test_get_item_returns_the_assigned_companys_item_tax_templates_only(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -184,6 +190,7 @@ def test_get_item_returns_the_assigned_companys_item_tax_templates_only(
     assert [t["item_tax_template"] for t in result["item_tax_templates"]] == ["VAT 7% - EX"]
 
 
+# REQ-003-D007, REQ-003-D008
 def test_get_item_returns_the_assigned_companys_defaults_only(mcp: Session) -> None:
     result = mcp.call("get_item", {"item_code": "SKU-1"}).data
     assert (result["is_stock_item"], result["disabled"]) == (True, False)
@@ -214,6 +221,7 @@ def test_get_item_returns_the_assigned_companys_defaults_only(mcp: Session) -> N
     }
 
 
+# REQ-003-D008
 def test_get_item_picks_the_assigned_companys_defaults_whatever_their_row(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -229,10 +237,14 @@ def test_get_item_picks_the_assigned_companys_defaults_whatever_their_row(
     ]
 
 
+# REQ-003-D009
 def test_an_item_without_defaults_for_the_company_has_none(mcp: Session, erp: FakeErpnext) -> None:
-    erp.add("Item", item("BARE", item_defaults=[]))
+    others = [row for row in item()["item_defaults"] if row["company"] != COMPANY]
+    assert others
+    erp.add("Item", item("BARE", item_defaults=others))
     result = mcp.call("get_item", {"item_code": "BARE"}).data
-    assert [result[k] for k in ("income_account", "expense_account")] == [None, None]
+    fields = ("income_account", "expense_account", "selling_cost_center", "buying_cost_center")
+    assert [result[k] for k in fields] == [None] * 4
 
 
 def test_outside_text_never_reaches_the_record_itself(mcp: Session, erp: FakeErpnext) -> None:
