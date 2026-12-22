@@ -658,6 +658,7 @@ def test_create_and_update_draft_payment_entry(mcp: Session, seeded: Seed, site:
     )
 
 
+# REQ-007-D052, REQ-007-D053
 def test_an_advance_takes_invoices_later(mcp: Session, seeded: Seed, site: Site) -> None:
     advances = advances_apart(site, on=True)
     try:
