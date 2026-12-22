@@ -1,7 +1,8 @@
 """Both sides of invoicing against the seeded site: parties with their addresses, invoices
 with their rows, tax templates, and the aged reports with the catalogues' filters and
-columns (REQ-004-PRS-F001 to REQ-004-PRS-F004, REQ-005-PRS-F001 to REQ-005-PRS-F004), and
-the invoices' tax summary (REQ-001-PRS-F022)."""
+columns (REQ-004-PRS-F001, REQ-004-PRS-F002, REQ-004-PRS-F003, REQ-004-PRS-F004,
+REQ-005-PRS-F001, REQ-005-PRS-F002, REQ-005-PRS-F003, REQ-005-PRS-F004), and the invoices'
+tax summary (REQ-001-PRS-F022)."""
 
 from datetime import timedelta
 
@@ -217,6 +218,7 @@ def test_tax_templates_of_both_sides(mcp: Session, seeded: Seed) -> None:
     assert [t["name"] for t in purchase if t["is_default"]] == ["Lieferung aus dem Inland - EX"]
 
 
+# REQ-004-D021
 def test_accounts_receivable_ages_the_open_part_by_due_date(mcp: Session, seeded: Seed) -> None:
     report = mcp.call(
         "report_accounts_receivable",
@@ -256,6 +258,7 @@ def test_accounts_receivable_as_of_today_by_default(mcp: Session, seeded: Seed) 
     assert report["total_outstanding"] == 69
 
 
+# REQ-004-D019
 def test_accounts_receivable_ages_from_a_past_as_of_date(mcp: Session, seeded: Seed) -> None:
     """REQ-004-PRS-F004: from that date, not from today. Overdue by 15 days that day; aged
     from today, at least 60 days later, the outstanding would sit in a later range."""
@@ -274,6 +277,7 @@ def test_accounts_receivable_ages_from_a_past_as_of_date(mcp: Session, seeded: S
     assert report["total_outstanding"] == 100
 
 
+# REQ-005-D019
 def test_accounts_payable_by_posting_date(mcp: Session, seeded: Seed) -> None:
     report = mcp.call(
         "report_accounts_payable",

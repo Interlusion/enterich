@@ -115,6 +115,7 @@ def update(mcp: Session, name: str = DRAFT, modified: str = MODIFIED, **argument
 # create_draft_sales_invoice
 
 
+# REQ-004-D022
 def test_a_create_sends_exactly_the_catalogued_body(mcp: Session, erp: FakeErpnext) -> None:
     row = {
         "item_code": "SKU-1",
@@ -160,6 +161,7 @@ def test_the_template_rows_come_from_erpnext(mcp: Session, erp: FakeErpnext) -> 
     }
 
 
+# REQ-004-D023, REQ-004-D026
 def test_a_create_without_optional_inputs_sends_no_date_and_no_rate(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -174,6 +176,7 @@ def test_a_create_without_optional_inputs_sends_no_date_and_no_rate(
     }
 
 
+# REQ-004-D028
 def test_a_create_returns_the_draft_with_the_rates_erpnext_set(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -328,6 +331,7 @@ def test_the_duplicate_check_sends_exactly_the_catalogued_call(
     ]
 
 
+# REQ-004-D030
 def test_a_create_sent_again_is_refused_naming_the_first_draft(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -340,6 +344,7 @@ def test_a_create_sent_again_is_refused_naming_the_first_draft(
     assert len(erp.writes(PATH)) == 1
 
 
+# REQ-004-D029
 @pytest.mark.parametrize(
     ("count", "more"), [(1, ""), (5, ""), (6, " and 1 more")], ids=["one", "five", "six"]
 )
@@ -356,10 +361,14 @@ def test_a_refusal_names_up_to_five_drafts_and_counts_the_rest(
 @pytest.mark.parametrize(
     "changed",
     [
+        # REQ-004-D034
         {"items": [{"item_code": "SKU-1", "qty": 3}]},
+        # REQ-004-D035
         {"items": [{"item_code": "SKU-2", "qty": 2}]},
         {"items": [*ONE_ITEM, {"item_code": "SKU-2", "qty": 1}]},
+        # REQ-004-D036
         {"posting_date": "2026-11-02"},
+        # REQ-004-D033
         {"customer": "CUST-0002"},
     ],
 )
@@ -372,6 +381,19 @@ def test_a_create_differing_in_its_match_goes_through_without_warning(
     assert len(erp.writes(PATH)) == 2
 
 
+# REQ-004-D031, REQ-004-D032
+@pytest.mark.parametrize("other", [{"docstatus": 1, "status": "Unpaid"}, {"company": "Other AG"}])
+def test_a_submitted_invoice_or_another_companys_draft_isnt_a_duplicate(
+    mcp: Session, erp: FakeErpnext, other: dict[str, Any]
+) -> None:
+    first = create(mcp).data
+    erp.docs["Sales Invoice"][first["name"]].update(other)
+    result = create(mcp)
+    assert not result.error, result.text
+    assert result.data["warnings"] == []
+
+
+# REQ-004-D038, REQ-004-D039
 def test_a_row_given_twice_counts_twice(mcp: Session, erp: FakeErpnext) -> None:
     row = {"item_code": "SKU-1", "qty": 1}
     first = create(mcp, items=[row, row]).data
@@ -384,6 +406,7 @@ def test_a_row_given_twice_counts_twice(mcp: Session, erp: FakeErpnext) -> None:
     assert len(erp.writes(PATH)) == 2
 
 
+# REQ-004-D037
 def test_a_draft_with_an_added_free_item_still_matches(mcp: Session, erp: FakeErpnext) -> None:
     erp.free_items["SKU-1"] = "GIFT"
     first = create(mcp).data
@@ -392,6 +415,7 @@ def test_a_draft_with_an_added_free_item_still_matches(mcp: Session, erp: FakeEr
     assert first["name"] in again.text
 
 
+# REQ-004-D040
 def test_an_item_code_in_another_case_still_matches(mcp: Session, erp: FakeErpnext) -> None:
     # ERPNext saves a link in the stored name's case: the draft holds SKU-1, the retry
     # gives sku-1
@@ -680,6 +704,7 @@ def test_without_tax_rows_the_tax_summary_is_empty(mcp: Session, erp: FakeErpnex
 # The draft's origin (REQ-001-PRS-F015, REQ-002-PRS-NF008)
 
 
+# REQ-002-D111
 def test_a_create_leaves_its_origin_on_the_draft(
     mcp: Session, erp: FakeErpnext, logs: Logs
 ) -> None:
@@ -721,6 +746,7 @@ def test_the_origin_comes_before_the_warnings(mcp: Session, erp: FakeErpnext, lo
     )
 
 
+# REQ-002-D114
 def test_each_operation_has_its_own_call(mcp: Session, logs: Logs) -> None:
     create(mcp)
     mcp.call("list_customers")
@@ -732,6 +758,7 @@ def test_each_operation_has_its_own_call(mcp: Session, logs: Logs) -> None:
     )
 
 
+# REQ-002-D115
 def test_the_line_counts_the_erpnext_calls_and_their_time(
     mcp: Session, erp: FakeErpnext, logs: Logs
 ) -> None:
@@ -747,6 +774,7 @@ def test_the_line_counts_the_erpnext_calls_and_their_time(
     assert 0.3 <= line["erpnext_duration"] <= line["duration"] < 1.0
 
 
+# REQ-002-D113
 def test_a_refused_write_leaves_no_comment(mcp: Session, erp: FakeErpnext, logs: Logs) -> None:
     assert create(mcp, customer="CUST-9999").error
     refused = update(mcp, modified="2026-10-28 10:00:00.000000", remarks="x")
@@ -896,6 +924,7 @@ def test_a_result_that_cant_be_written_still_returns_the_draft(
     assert len(logs.events("error")) == 1
 
 
+# REQ-002-D168
 def test_the_comment_stays_within_the_operation_time(
     mcp: Session, erp: FakeErpnext, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -930,6 +959,7 @@ def test_a_comment_erpnext_answers_too_late_may_be_missing(
     ]
 
 
+# REQ-002-D167
 def test_a_create_whose_calls_together_exceed_the_operation_time_is_a_tool_error(
     mcp: Session, erp: FakeErpnext, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -955,6 +985,7 @@ def test_an_argument_outside_the_schema_is_refused_whatever_its_name(
     assert line["arguments"][name] == "x"
 
 
+# REQ-002-D125
 def test_a_long_request_id_is_cut_in_the_log(mcp: Session, logs: Logs) -> None:
     mcp.call("list_customers", request_id="r" * 10_000)
     [line] = logs.events("operation")
@@ -964,6 +995,7 @@ def test_a_long_request_id_is_cut_in_the_log(mcp: Session, logs: Logs) -> None:
 # update_draft_sales_invoice
 
 
+# REQ-004-D024
 def test_an_update_sends_exactly_the_catalogued_body(mcp: Session, erp: FakeErpnext) -> None:
     row = {"item_code": "SKU-2", "qty": 4, "rate": 18, "cost_center": "Main - EX"}
     result = update(
@@ -1039,6 +1071,7 @@ def test_an_update_returns_the_draft(mcp: Session, erp: FakeErpnext) -> None:
     assert result["warnings"] == []
 
 
+# REQ-004-D025
 def test_a_posting_date_set_by_an_update_is_kept(mcp: Session, erp: FakeErpnext) -> None:
     created = create(mcp).data
     assert created["posting_date"] == TODAY
@@ -1055,6 +1088,7 @@ def test_rows_given_replace_all_rows(mcp: Session, erp: FakeErpnext) -> None:
     assert len(erp.docs["Sales Invoice"][DRAFT]["items"]) == 1
 
 
+# REQ-004-D027, REQ-004-D028
 def test_an_update_row_without_a_rate_is_sent_without_one_and_priced_by_erpnext(
     mcp: Session, erp: FakeErpnext
 ) -> None:

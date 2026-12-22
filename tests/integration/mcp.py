@@ -98,5 +98,6 @@ def checked_session(
         yield session
     seen = logs.stream.getvalue() + "".join(session.answers)
     _, payload, signature = t.split(".")
+    # REQ-002-D158
     for secret in (*secrets, payload, signature):
         assert secret not in seen

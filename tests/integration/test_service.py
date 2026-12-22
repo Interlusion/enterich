@@ -27,7 +27,7 @@ from enterich.tools import names
 from tests.conftest import Logs
 from tests.fakes.erpnext import FakeErpnext
 from tests.fakes.jwks import FakeJwks, Signer, claims, rsa_signer, token
-from tests.fakes.settings import API_KEY, API_SECRET, ISSUER, RESOURCE_URL, settings
+from tests.fakes.settings import API_KEY, API_SECRET, CLIENT_ID, ISSUER, RESOURCE_URL, settings
 from tests.integration.mcp import ACCEPT, BASE, METADATA, VERSION, bearer, client
 
 
@@ -35,7 +35,7 @@ def offered(answer: Any) -> list[str]:
     return sorted(tool["name"] for tool in answer["result"]["tools"])
 
 
-def initialize(c: TestClient, t: str, version: str, path: str = "/mcp") -> Any:
+def initialize(c: TestClient, t: str, version: str, path: str = "/mcp", name: str = "test") -> Any:
     return c.post(
         path,
         headers=bearer(t),
@@ -46,20 +46,20 @@ def initialize(c: TestClient, t: str, version: str, path: str = "/mcp") -> Any:
             "params": {
                 "protocolVersion": version,
                 "capabilities": {},
-                "clientInfo": {"name": "test", "version": "0"},
+                "clientInfo": {"name": name, "version": "0"},
             },
         },
     )
 
 
-def list_tools(c: TestClient, t: str, version: str, path: str = "/mcp") -> Any:
+def list_tools(c: TestClient, t: str, version: str, path: str = "/mcp", name: str = "test") -> Any:
     params: dict[str, Any] = {}
     headers = {**bearer(t), "mcp-protocol-version": version}
     if version == "2026-07-28":
         headers["mcp-method"] = "tools/list"
         params["_meta"] = {
             "io.modelcontextprotocol/protocolVersion": version,
-            "io.modelcontextprotocol/clientInfo": {"name": "test", "version": "0"},
+            "io.modelcontextprotocol/clientInfo": {"name": name, "version": "0"},
             "io.modelcontextprotocol/clientCapabilities": {},
         }
     return c.post(
@@ -69,6 +69,7 @@ def list_tools(c: TestClient, t: str, version: str, path: str = "/mcp") -> Any:
     )
 
 
+# REQ-002-D050, REQ-002-D051, REQ-002-D052, REQ-002-D053
 @pytest.mark.parametrize("version", ["2025-06-18", "2025-11-25"])
 def test_initialize_and_list_tools(
     jwks: FakeJwks, signer: Signer, logs: Logs, version: str
@@ -86,6 +87,7 @@ def test_initialize_and_list_tools(
         assert offered(tools.json()) == list(names())
 
 
+# REQ-002-D054
 def test_a_single_exchange_under_2026_07_28(jwks: FakeJwks, signer: Signer, logs: Logs) -> None:
     with client(jwks) as c:
         response = list_tools(c, token(signer), "2026-07-28")
@@ -93,6 +95,7 @@ def test_a_single_exchange_under_2026_07_28(jwks: FakeJwks, signer: Signer, logs
     assert offered(response.json()) == list(names())
 
 
+# REQ-002-D061
 @pytest.mark.parametrize("host", ["0.0.0.0", "127.0.0.1"])
 def test_the_origin_header_changes_nothing(
     jwks: FakeJwks, signer: Signer, logs: Logs, host: str
@@ -118,6 +121,40 @@ def test_the_origin_header_changes_nothing(
     assert offered(bodies[0]) == list(names())
 
 
+# REQ-002-D062
+def test_the_user_agent_changes_nothing(jwks: FakeJwks, signer: Signer, logs: Logs) -> None:
+    t = token(signer)
+    bodies: list[Any] = []
+    with client(jwks) as c:
+        for agent in ["claude-code/2.0", "python-httpx/0.28", "Mozilla/5.0", None]:
+            request = c.build_request(
+                "POST",
+                "/mcp",
+                headers={**bearer(t), "mcp-protocol-version": VERSION},
+                json={"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
+            )
+            del request.headers["user-agent"]  # the test client's own
+            if agent is not None:
+                request.headers["user-agent"] = agent
+            response = c.send(request)
+            assert response.status_code == 200
+            bodies.append(response.json())
+    assert all(body == bodies[0] for body in bodies)
+    assert offered(bodies[0]) == list(names())
+
+
+# REQ-002-D063
+def test_the_clients_own_name_changes_nothing(jwks: FakeJwks, signer: Signer, logs: Logs) -> None:
+    t = token(signer)
+    with client(jwks) as c:
+        started = [initialize(c, t, VERSION, name=n) for n in ("claude-ai", "other", "")]
+        listed = [list_tools(c, t, "2026-07-28", name=n) for n in ("claude-ai", "other", "")]
+    for answers in (started, listed):
+        assert [a.status_code for a in answers] == [200] * 3
+        assert all(a.json() == answers[0].json() for a in answers)
+
+
+# REQ-002-D060
 def test_no_session_state_between_processes(jwks: FakeJwks, signer: Signer, logs: Logs) -> None:
     t = token(signer)
     with client(jwks) as first, client(jwks) as second:
@@ -125,6 +162,7 @@ def test_no_session_state_between_processes(jwks: FakeJwks, signer: Signer, logs
         assert list_tools(second, t, "2025-11-25").status_code == 200
 
 
+# REQ-002-D055, REQ-002-D056, REQ-002-D057
 @pytest.mark.parametrize("method", ["GET", "DELETE", "OPTIONS", "PUT"])
 def test_methods_other_than_post_get_405(jwks: FakeJwks, logs: Logs, method: str) -> None:
     with client(jwks) as c:
@@ -135,6 +173,7 @@ def test_methods_other_than_post_get_405(jwks: FakeJwks, logs: Logs, method: str
     assert logs.events("rejection") == []
 
 
+# REQ-002-D058, REQ-002-D059
 @pytest.mark.parametrize("path", ["/mcp/", "/mcp/x", "/", "/MCP", "/healthz/"])
 def test_other_paths_are_404(jwks: FakeJwks, signer: Signer, logs: Logs, path: str) -> None:
     with client(jwks) as c:
@@ -142,6 +181,7 @@ def test_other_paths_are_404(jwks: FakeJwks, signer: Signer, logs: Logs, path: s
     assert response.status_code == 404
 
 
+# REQ-002-D047, REQ-002-D058
 def test_mcp_is_served_at_the_path_of_the_resource_url(
     jwks: FakeJwks, signer: Signer, logs: Logs
 ) -> None:
@@ -159,6 +199,7 @@ def test_mcp_is_served_at_the_path_of_the_resource_url(
         assert c.get(METADATA).status_code == 404
 
 
+# REQ-002-D028, REQ-002-D044, REQ-002-D148
 def test_missing_token_gets_401_with_the_metadata_pointer(jwks: FakeJwks, logs: Logs) -> None:
     with client(jwks) as c:
         response = c.post("/mcp", headers=ACCEPT, json={})
@@ -171,6 +212,19 @@ def test_missing_token_gets_401_with_the_metadata_pointer(jwks: FakeJwks, logs: 
     ]
 
 
+# REQ-002-D045
+def test_a_refused_token_gets_the_metadata_pointer_too(
+    jwks: FakeJwks, signer: Signer, logs: Logs
+) -> None:
+    with client(jwks) as c:
+        response = c.post("/mcp", headers=bearer(token(signer, sub="person")), json={})
+    assert response.status_code == 401
+    challenge = response.headers["www-authenticate"]
+    assert challenge.startswith("Bearer ")
+    assert f'resource_metadata="{BASE}{METADATA}"' in challenge
+
+
+# REQ-002-D046, REQ-002-D048, REQ-002-D152
 def test_metadata(jwks: FakeJwks, logs: Logs) -> None:
     with client(jwks) as c:
         response = c.get(METADATA, headers={"authorization": "Bearer garbage"})
@@ -183,6 +237,7 @@ def test_metadata(jwks: FakeJwks, logs: Logs) -> None:
     assert logs.events("rejection") == []
 
 
+# REQ-002-D049
 def test_metadata_is_served_during_a_jwks_outage(
     jwks: FakeJwks, signer: Signer, logs: Logs
 ) -> None:
@@ -194,6 +249,7 @@ def test_metadata_is_served_during_a_jwks_outage(
     assert jwks.fetches == 0
 
 
+# REQ-002-D040, REQ-002-D149
 def test_a_missing_scope_gets_403(jwks: FakeJwks, signer: Signer, logs: Logs) -> None:
     s = settings(required_scopes="openid enterich")
     with client(jwks, s) as c:
@@ -209,6 +265,7 @@ def test_a_missing_scope_gets_403(jwks: FakeJwks, signer: Signer, logs: Logs) ->
     ]
 
 
+# REQ-002-D144, REQ-002-D145
 def test_a_refused_token_gets_401_and_one_short_line_each(
     jwks: FakeJwks, signer: Signer, erpnext: FakeErpnext, logs: Logs
 ) -> None:
@@ -234,6 +291,18 @@ def test_a_refused_token_gets_401_and_one_short_line_each(
     assert first["client"] == "enterich-agent"
 
 
+# REQ-002-D147
+def test_a_forged_tokens_subject_and_client_stay_out_of_the_log(jwks: FakeJwks, logs: Logs) -> None:
+    forged = token(rsa_signer("key-1", key=1), sub="forged-subject", azp="forged-client")
+    with client(jwks) as c:
+        c.post("/mcp", headers=bearer(forged), json={})
+    [line] = logs.events("rejection")
+    assert line["reason"] == "bad signature"
+    assert not {"sub", "client"} & line.keys()
+    assert "forged" not in logs.stream.getvalue()
+
+
+# REQ-002-D146
 def test_rejection_lines_stay_short_whatever_the_claims(
     jwks: FakeJwks, signer: Signer, logs: Logs
 ) -> None:
@@ -269,6 +338,7 @@ def test_rejection_lines_stay_short_with_non_ascii_claims(
     assert '"client": "€€' in lines[0]
 
 
+# REQ-002-D024
 def test_a_kid_with_a_newline_forges_no_log_line(jwks: FakeJwks, logs: Logs) -> None:
     # Written raw into the log, this kid would start a line of its own.
     forger = rsa_signer('x"\n{"event": "start", "sub": "forged"}', key=1)
@@ -280,6 +350,7 @@ def test_a_kid_with_a_newline_forges_no_log_line(jwks: FakeJwks, logs: Logs) -> 
     assert [r["reason"] for r in logs.events("rejection")] == ["unknown key"]
 
 
+# REQ-002-D159
 def test_a_2_mib_body_gets_413_before_the_token_check(
     jwks: FakeJwks, signer: Signer, logs: Logs
 ) -> None:
@@ -369,6 +440,7 @@ def local_jwks(jwks: FakeJwks) -> Iterator[LocalJwks]:
     server.server_close()
 
 
+# REQ-002-D039
 def test_the_jwks_client_follows_no_redirect(
     local_jwks: LocalJwks, signer: Signer, logs: Logs
 ) -> None:
@@ -413,6 +485,7 @@ def test_a_jwks_fetch_has_a_time_limit(
     assert None not in limits[0].values()
 
 
+# REQ-002-D151, REQ-002-D172, REQ-002-D173
 def test_healthz_needs_nothing(jwks: FakeJwks, erpnext: FakeErpnext, logs: Logs) -> None:
     jwks.down = True
     erpnext.raw = (503, b"")
@@ -424,6 +497,7 @@ def test_healthz_needs_nothing(jwks: FakeJwks, erpnext: FakeErpnext, logs: Logs)
     assert logs.events("rejection") == []
 
 
+# REQ-002-D041, REQ-002-D150
 def test_unreachable_jwks_gets_503_not_401(jwks: FakeJwks, signer: Signer, logs: Logs) -> None:
     jwks.down = True
     with client(jwks) as c:
@@ -465,24 +539,62 @@ TOKEN_CASES: dict[str, tuple[Callable[[Signer], str], int]] = {
         200,
     ),
     "jku header": (lambda s: token(s, headers={"jku": "https://attacker.example.net/"}), 200),
+    "x5u header": (lambda s: token(s, headers={"x5u": "https://attacker.example.net/"}), 200),
+    # REQ-002-D001
     "wrong issuer": (lambda s: token(s, iss="https://id.example.com/realms/other"), 401),
+    # REQ-002-D002
     "wrong audience": (lambda s: token(s, aud="https://erp.example.com/other"), 401),
+    # REQ-002-D003
     "wrong client": (lambda s: token(s, azp="another-client"), 401),
+    # REQ-002-D004
     "wrong subject": (lambda s: token(s, sub="someone-else"), 401),
+    # REQ-002-D005
     "wrong key": (lambda _: token(rsa_signer("key-1", key=1), sub="forged"), 401),
+    # REQ-002-D006
     "claim typ ID": (lambda s: token(s, typ="ID"), 401),
+    # REQ-002-D007
     "claim typ Refresh": (lambda s: token(s, typ="Refresh"), 401),
+    # REQ-002-D008
+    "claim typ ID under header typ at+jwt": (
+        lambda s: token(s, headers={"typ": "at+jwt"}, typ="ID"),
+        401,
+    ),
+    # REQ-002-D009
     "no access-token marker": (lambda s: token(s, typ=None), 401),
+    # REQ-002-D010
     "no azp and no client_id": (lambda s: token(s, azp=None), 401),
+    # REQ-002-D011
     "azp and client_id differ": (lambda s: token(s, client_id="another-client"), 401),
+    # REQ-002-D012
+    "azp not a string": (lambda s: token(s, azp=123, client_id=CLIENT_ID), 401),
+    # REQ-002-D012
+    "client_id not a string": (lambda s: token(s, client_id=123), 401),
+    # REQ-002-D013
+    "no exp": (lambda s: token(s, exp=None), 401),
+    # REQ-002-D014
+    "no iat": (lambda s: token(s, iat=None), 401),
+    # REQ-002-D015
     "expired": (lambda s: token(s, exp=1), 401),
+    # REQ-002-D016
     "nbf in the future": (lambda s: token(s, nbf=int(time.time()) + 100), 401),
+    # REQ-002-D017
     "iat in the future": (lambda s: token(s, iat=int(time.time()) + 100), 401),
+    # REQ-002-D018
     "alg none": (unsigned, 401),
+    # REQ-002-D019
     "HS256 keyed with the public key": (hs256_with_the_public_key, 401),
+    # REQ-002-D020
+    "algorithm outside the configured list": (
+        lambda s: token(Signer(s.kid, s.key, "PS256")),
+        401,
+    ),
+    # REQ-002-D022
     "unknown kid": (lambda _: token(rsa_signer("key-2", key=1)), 401),
+    # REQ-002-D023
     "kid with a newline": (lambda _: token(rsa_signer('x"\n{"event": "start"}', key=1)), 401),
+    # REQ-002-D025
     "not a JWT": (not_a_jwt, 401),
+    # REQ-002-D026
     "9 KiB": (lambda s: token(s, padding="x" * 9 * 1024), 401),
 }
 
@@ -496,6 +608,7 @@ def assert_no_part_of(t: str, logs: Logs, response: httpx2.Response) -> None:
         assert signature not in text
 
 
+# REQ-002-D157
 def test_an_exception_in_the_mcp_app_is_logged_without_the_api_key_and_secret(
     jwks: FakeJwks, signer: Signer, logs: Logs, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -516,6 +629,7 @@ def test_an_exception_in_the_mcp_app_is_logged_without_the_api_key_and_secret(
     assert API_SECRET not in line["traceback"]
 
 
+# REQ-002-D155
 @pytest.mark.parametrize("case", list(TOKEN_CASES))
 def test_no_token_part_reaches_the_log_or_responses(
     jwks: FakeJwks, signer: Signer, logs: Logs, case: str
@@ -528,6 +642,7 @@ def test_no_token_part_reaches_the_log_or_responses(
     assert_no_part_of(t, logs, response)
 
 
+# REQ-002-D155
 @pytest.mark.parametrize("status", [403, 503])
 def test_no_token_part_reaches_the_log_or_responses_of_a_403_or_503(
     jwks: FakeJwks, signer: Signer, logs: Logs, status: int

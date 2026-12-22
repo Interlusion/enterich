@@ -4,7 +4,8 @@
 | :- | :- |
 | **Status** | Baselined |
 | **Version** | 1.0 |
-| **Date** | 2026-10-27 |
+| **Date** | 2026-12-22 |
+| **Next case key** | D048 |
 | **Author** | loxy (drafted with Claude) |
 
 ## Intended Use
@@ -59,9 +60,12 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
-- `get_customer` returns the addresses linked to the customer, and no other party's addresses.
+- D001 `list_customers` sends ERPNext exactly the catalogued fields, filters and order.
+- D002 `list_customers` returns each record with exactly the catalogued fields.
+- D003 A disabled customer is returned only with `include_disabled`.
+- D004 `get_customer` returns exactly the catalogued fields, with the customer's addresses.
+- D005 `get_customer` returns the addresses linked to the customer, and no other party's addresses.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-004-PRS-F002: Sales invoice reads
 
@@ -71,9 +75,12 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
-- `state` accepts exactly draft, unpaid, overdue, paid, return and cancelled; `overdue` uses today in the configured time zone.
+- D006 `list_sales_invoices` sends ERPNext exactly the catalogued fields and order, and a filter for each input given.
+- D007 `list_sales_invoices` returns each record with exactly the catalogued fields.
+- D008 `get_sales_invoice` returns exactly the catalogued fields, with the invoice's rows, taxes and tax summary.
+- D009 `state` accepts exactly draft, unpaid, overdue, paid, return and cancelled.
+- D010 `overdue` uses today in the configured time zone.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-004-PRS-F003: Sales tax templates
 
@@ -83,9 +90,11 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
-- Only sales templates are returned, never purchase templates.
+- D011 `list_sales_tax_templates` sends ERPNext exactly the catalogued fields, filters and order.
+- D012 `list_sales_tax_templates` returns each record with exactly the catalogued fields.
+- D013 A disabled template is returned only with `include_disabled`.
+- D014 Only sales templates are returned, never purchase templates.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-004-PRS-F004: Receivables
 
@@ -95,51 +104,76 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
-- The report call carries exactly the fixed filters of the ERPNext calls table; `total_outstanding` equals the sum over all rows when `limit` returns fewer.
-- An `as_of_date` in the past ages the rows from that date, not from today; ERPNext's total row is not among the rows.
-- Report filters and columns match ERPNext v16.
+- D015 The report call carries exactly the fixed filters of the ERPNext calls table, and those of the inputs given.
+- D016 Without `as_of_date`, the report is as of today in the configured time zone.
+- D017 Each row is returned with exactly the catalogued fields.
+- D018 `total_outstanding` equals the sum over all rows when `limit` returns fewer.
+- D019 An `as_of_date` in the past is the date of the report, from which ERPNext ages the rows.
+- D020 ERPNext's total row is not among the rows.
+- D021 Report filters and columns match ERPNext v16.
 - Verification: test and inspection.
-- Evidence: Enterich's test suite; the end-to-end test against a real ERPNext v16 site.
 
 #### REQ-004-PRS-F005: Sales invoice drafts
 
-**Description**: Enterich SHALL offer `create_draft_sales_invoice` and `update_draft_sales_invoice` as the catalogue below defines them; it SHALL send `set_posting_time` 1 whenever it sends a `posting_date`, and SHALL send no `rate` for a row given without one, so that ERPNext prices it.
+**Description**: Enterich SHALL offer `create_draft_sales_invoice` and `update_draft_sales_invoice` as the catalogue below defines them.
+
+- **Posting date**: Enterich SHALL send `set_posting_time` 1 whenever it sends a `posting_date`.
+- **Rate**: Enterich SHALL send no `rate` for a row given without one, so that ERPNext prices it.
 
 **Related URS**: REQ-004-URS-F002
 
 **Definition of Done**:
 
-- An update that sets `posting_date` on a draft created without one keeps it.
-- A row given without `rate` is sent without one, and the result shows the rate ERPNext set.
+- D022 Posting date: A create with every input given sends exactly the catalogued body, `set_posting_time` 1 included.
+- D023 Posting date: A create with only the required inputs sends them and no `posting_date` or `set_posting_time`.
+- D024 Posting date: An update with every input but `taxes_and_charges` given sends exactly the catalogued body, `set_posting_time` 1 included.
+- D025 Posting date: An update that sets `posting_date` on a draft created without one keeps it.
+- D026 Rate: A create sends a row given without `rate` without one.
+- D027 Rate: An update sends a row given without `rate` without one.
+- D028 Rate: With a row given without `rate`, the result shows the rate ERPNext set.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-004-PRS-F006: Duplicate match for sales invoices
 
-**Description**: For REQ-001-PRS-F005, a sales invoice create SHALL match a draft of the assigned company with the same customer, the same posting date (the given one, or today) and the same item rows: each row's item code and quantity, in any order, each row counted on its own, so an item on two rows doesn't match the item on one, leaving out free-item rows a pricing rule added. Submitted invoices aren't matched: the duplicate this catches is a create repeated after a lost answer, or entered twice, before a person reviewed the first draft (REQ-001-URS-F007).
+**Description**: For REQ-001-PRS-F005, a sales invoice create SHALL match a draft of the assigned company with:
+
+- the same customer;
+- the same posting date (the given one, or today); and
+- the same item rows: each row's item code and quantity, in any order, each row counted on its own, so an item on two rows doesn't match the item on one, leaving out free-item rows a pricing rule added.
+
+Submitted invoices aren't matched: the duplicate this catches is a create repeated after a lost answer, or entered twice, before a person reviewed the first draft (REQ-001-URS-F007).
 
 **Related URS**: REQ-004-URS-F002, REQ-001-URS-F007
 
 **Definition of Done**:
 
-- A create matching an existing draft is refused naming it; one that differs in a quantity, an item or the date goes through.
-- A create matches a draft that has an added free-item row as well.
-- A create with an item on two rows of 1 matches a draft with those two rows, not one with a single row of 1.
-- A create whose item codes differ from a draft's only in letter case matches it (REQ-001-PRS-F027).
+- D029 A create matching an existing draft is refused naming it.
+- D030 A create whose rows are an existing draft's in another order is refused naming it.
+- D031 A create goes through where the only invoice with the same customer, date and items is a submitted one.
+- D032 A create goes through where the draft with the same customer, date and items is another company's.
+- D033 A create that differs from an existing draft in the customer goes through.
+- D034 A create that differs from an existing draft in a quantity goes through.
+- D035 A create that differs from an existing draft in an item goes through.
+- D036 A create that differs from an existing draft in the date goes through.
+- D037 A create matches a draft that has an added free-item row as well.
+- D038 A create with an item on two rows of 1 matches a draft with those two rows.
+- D039 A create with an item on two rows of 1 doesn't match a draft with a single row of 1.
+- D040 A create whose item codes differ from a draft's only in letter case matches it (REQ-001-PRS-F027).
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-004-PRS-F007: Sales return drafts
 
-**Description**: Enterich SHALL offer `create_draft_sales_return` and `update_draft_sales_return` as the catalogue below defines them, following REQ-001-PRS-F023 to REQ-001-PRS-F026, and SHALL refuse, as an invoice of a kind REQ-001-PRS-F024 lets this spec rule out, a return against a POS invoice.
+**Description**: Enterich SHALL offer `create_draft_sales_return` and `update_draft_sales_return` as the catalogue below defines them, following REQ-001-PRS-F023, REQ-001-PRS-F024, REQ-001-PRS-F025 and REQ-001-PRS-F026, and SHALL refuse, as an invoice of a kind REQ-001-PRS-F024 lets this spec rule out, a return against a POS invoice.
 
 **Related URS**: REQ-004-URS-F003
 
 **Definition of Done**:
 
-- A return against a POS invoice is refused naming `return_against`, without a write.
+- D041 A create with every input given sends exactly the catalogued body.
+- D042 An update giving `items` sends exactly those rows of ERPNext's return and `modified`.
+- D043 An update giving `posting_date` and `remarks` sends them, `set_posting_time` 1 and `modified`, and no rows.
+- D044 A return against a POS invoice is refused naming `return_against`, without a write.
 - Verification: test.
-- Evidence: Enterich's test suite; the end-to-end test against a real ERPNext v16 site.
 
 #### REQ-004-PRS-F008: Duplicate match for sales returns
 
@@ -149,9 +183,10 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
-- A create against an invoice with a draft return is refused naming it; a submitted or cancelled return against it doesn't count.
+- D045 A create against an invoice with a draft return is refused naming it.
+- D046 A create against an invoice whose only return is a submitted one, with items left to return, goes through.
+- D047 A create against an invoice whose only other return is a cancelled one goes through.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 ## Operation Catalogue
 
@@ -187,7 +222,7 @@ Customer names are not in report rows; `get_customer` gives them.
 | `create_draft_sales_return` | **`return_against`**; `items` (1–20) \[**`item_code`**, **`qty`**\]; `posting_date` (default today, sent either way); `remarks`; `allow_duplicate` | ERPNext's return of `return_against` (`make_sales_return`), without `name`, `owner` and the fields starting with `__`, in its rows too; with `items`, only the rows of the given items, at the given quantities; `posting_date`, `set_posting_time` 1, and the invoice's `posting_time` when `posting_date` is the invoice's; `remarks` when given; `company`; `docstatus` 0 |
 | `update_draft_sales_return` | **`name`**, **`modified`**; at least one of `items`, `posting_date`, `remarks` | `items` as for create, from ERPNext's return of the draft's `return_against`; `posting_date` with `set_posting_time` 1, and `posting_time` as for create; `remarks`; `modified` |
 
-- REQ-001's [Returns](req-001-core.md#returns) conventions apply, and REQ-001-PRS-F023 to REQ-001-PRS-F026; ERPNext's return of a sales invoice is `make_sales_return`.
+- REQ-001's [Returns](req-001-core.md#returns) conventions apply, and REQ-001-PRS-F023, REQ-001-PRS-F024, REQ-001-PRS-F025 and REQ-001-PRS-F026; ERPNext's return of a sales invoice is `make_sales_return`.
 - Clearable on update: `remarks`.
 
 ### ERPNext calls

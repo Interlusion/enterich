@@ -121,6 +121,7 @@ def erp(erpnext: FakeErpnext) -> FakeErpnext:
 # list_bank_accounts (REQ-007-PRS-F001)
 
 
+# REQ-007-D001, REQ-007-D003, REQ-007-D004
 def test_list_bank_accounts_sends_exactly_the_catalogued_call(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -137,6 +138,7 @@ def test_list_bank_accounts_sends_exactly_the_catalogued_call(
     assert (call.param("limit_start"), call.param("limit_page_length")) == ("5", "6")
 
 
+# REQ-007-D002, REQ-007-D003, REQ-007-D004
 def test_list_bank_accounts_returns_only_the_companys_own(mcp: Session) -> None:
     result = mcp.call("list_bank_accounts").data
     # 1 == True in Python: check the JSON types, not only the values (REQ-001-PRS-F014)
@@ -157,6 +159,7 @@ def test_list_bank_accounts_returns_only_the_companys_own(mcp: Session) -> None:
     ]
 
 
+# REQ-007-D005
 def test_disabled_bank_accounts_only_when_asked_for(mcp: Session, erp: FakeErpnext) -> None:
     result = mcp.call("list_bank_accounts", {"include_disabled": True}).data
     assert erp.received[0].param("filters") == [
@@ -171,6 +174,7 @@ def test_disabled_bank_accounts_only_when_asked_for(mcp: Session, erp: FakeErpne
 # list_bank_transactions, get_bank_transaction (REQ-007-PRS-F002)
 
 
+# REQ-007-D006, REQ-007-D008
 @pytest.mark.parametrize(
     ("state", "filters"),
     [
@@ -211,10 +215,15 @@ def test_list_bank_transactions_sends_exactly_the_catalogued_call(
 @pytest.mark.parametrize(
     ("state", "names"),
     [
+        # REQ-007-D009
         (None, [TRANSACTION]),
+        # REQ-007-D012
         ("unreconciled", [TRANSACTION]),
+        # REQ-007-D013
         ("reconciled", ["ACC-BTN-2026-00003"]),
+        # REQ-007-D010
         ("pending", [PENDING]),
+        # REQ-007-D011
         ("all", [PENDING, TRANSACTION, "ACC-BTN-2026-00003"]),
     ],
 )
@@ -226,6 +235,7 @@ def test_each_state_returns_its_transactions(
     assert [r["name"] for r in result["records"]] == names
 
 
+# REQ-007-D007
 def test_list_bank_transactions_returns_the_banks_texts_as_outside_text(mcp: Session) -> None:
     [record] = mcp.call("list_bank_transactions").data["records"]
     assert record == {
@@ -266,6 +276,7 @@ def test_a_list_with_nothing_cut_names_nothing(mcp: Session) -> None:
     assert mcp.call("list_bank_transactions").data["truncated"] == []
 
 
+# REQ-007-D014
 def test_get_bank_transaction_returns_its_allocations(mcp: Session) -> None:
     result = mcp.call("get_bank_transaction", {"name": TRANSACTION}).data
     assert result == {
@@ -347,6 +358,7 @@ def test_a_bank_transaction_list_breaking_a_rule_is_refused(
 # list_payment_entries, get_payment_entry (REQ-007-PRS-F003)
 
 
+# REQ-007-D015, REQ-007-D017, REQ-007-D018, REQ-007-D019, REQ-007-D020, REQ-007-D021
 @pytest.mark.parametrize(("state", "docstatus"), [("draft", 0), ("submitted", 1), ("cancelled", 2)])
 def test_list_payment_entries_sends_exactly_the_catalogued_call(
     mcp: Session, erp: FakeErpnext, state: str, docstatus: int
@@ -380,21 +392,39 @@ def test_list_payment_entries_sends_exactly_the_catalogued_call(
     assert (call.param("limit_start"), call.param("limit_page_length")) == ("5", "6")
 
 
+# REQ-007-D016
 def test_list_payment_entries_without_inputs_filters_by_company_only(
     mcp: Session, erp: FakeErpnext
 ) -> None:
     result = mcp.call("list_payment_entries").data
     assert erp.received[0].param("filters") == [["company", "=", COMPANY]]
-    assert [r["name"] for r in result["records"]] == [PAYMENT]
-    assert result["records"][0]["outside_text"] == {
-        "party_name": "Customer CUST-0001",
-        "reference_no": "TX-4711",
-    }
+    assert result["records"] == [
+        {
+            "name": PAYMENT,
+            "payment_type": "Receive",
+            "posting_date": "2026-10-20",
+            "party_type": "Customer",
+            "party": "CUST-0001",
+            "paid_amount": 19.0,
+            "received_amount": 19.0,
+            "paid_from_account_currency": "EUR",
+            "paid_to_account_currency": "EUR",
+            "mode_of_payment": "Wire Transfer",
+            "reference_date": "2026-10-20",
+            "bank_account": MAIN,
+            "unallocated_amount": 0.0,
+            "clearance_date": None,
+            "docstatus": 1,
+            "modified": "2026-10-20 09:30:00.000000",
+            "outside_text": {"party_name": "Customer CUST-0001", "reference_no": "TX-4711"},
+        }
+    ]
 
 
 @pytest.mark.parametrize(
     ("arguments", "says"),
     [
+        # REQ-007-D022
         ({"party": "CUST-0001"}, "party needs party_type"),
         ({"party_type": "Employee"}, "party_type: "),
         ({"payment_type": "Transfer"}, "payment_type: "),
@@ -410,6 +440,7 @@ def test_a_payment_entry_list_breaking_a_rule_is_refused(
     assert erp.received == []
 
 
+# REQ-007-D023
 def test_get_payment_entry_returns_its_references(mcp: Session) -> None:
     result = mcp.call("get_payment_entry", {"name": PAYMENT}).data
     assert result == {

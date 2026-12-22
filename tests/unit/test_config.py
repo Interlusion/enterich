@@ -65,6 +65,7 @@ def test_the_listen_port_may_be_any_from_1_to_65535(port: int) -> None:
     assert s.port == port
 
 
+# REQ-002-D078, REQ-002-D079
 @pytest.mark.parametrize(
     "value",
     [
@@ -90,11 +91,13 @@ def test_an_erpnext_host_may_carry_a_port(value: str) -> None:
     assert load({**ENV, "ENTERICH_ERPNEXT_HOST": value}, ("list_items",)).erpnext_host == value
 
 
+# REQ-002-D066
 @pytest.mark.parametrize("name", REQUIRED)
 def test_each_required_variable_is_named_when_missing(name: str) -> None:
     assert problems(**{name: None}) == [f"ENTERICH_{name}: required"]
 
 
+# REQ-002-D067
 def test_all_problems_are_reported_at_once() -> None:
     found = problems(ISSUER=None, CLOCK_LEEWAY="61", TIMEZONE="Mars/Base")
     assert [p.split(":")[0] for p in found] == [
@@ -119,16 +122,25 @@ NO_OPERATION = "must name at least one operation; unset, all are offered"
 @pytest.mark.parametrize(
     ("name", "value", "rule"),
     [
+        # REQ-002-D080
         ("ISSUER", "http://id.example.com/realms/example", HTTPS_ONLY),
+        # REQ-002-D081
         ("JWKS_URL", "http://id.example.com/certs", HTTPS_ONLY),
         ("RESOURCE_URL", "https://ERP.example.com/mcp/", CANONICAL),
+        # REQ-002-D087
         ("RESOURCE_URL", "https://erp.example.com/mcp/", PLAIN_PATH),
+        # REQ-002-D084
         ("RESOURCE_URL", "HTTPS://erp.example.com/mcp", CANONICAL),
+        # REQ-002-D086
         ("RESOURCE_URL", "https://erp.example.com:443/mcp", CANONICAL),
         ("RESOURCE_URL", "http://127.0.0.1:80/mcp", CANONICAL),
+        # REQ-002-D085
         ("RESOURCE_URL", "https://erp.example.COM/mcp", CANONICAL),
+        # REQ-002-D088
         ("RESOURCE_URL", "https://erp.example.com", PLAIN_PATH),
+        # REQ-002-D089
         ("RESOURCE_URL", "https://erp.example.com/mcp?x=1", "must not have a query or fragment"),
+        # REQ-002-D090
         ("RESOURCE_URL", "https://erp.example.com/mcp#top", "must not have a query or fragment"),
         ("RESOURCE_URL", "https://erp.example.com/mcp?", "must not have a query or fragment"),
         ("RESOURCE_URL", "https://erp.example.com/mcp#", "must not have a query or fragment"),
@@ -141,18 +153,27 @@ NO_OPERATION = "must name at least one operation; unset, all are offered"
         ("ERPNEXT_URL", "http://user@127.0.0.1:8080", "must not contain user information"),
         ("ERPNEXT_URL", "ftp://erp.example.com", VALID_HOST),
         ("ERPNEXT_PUBLIC_URL", "erp.example.com", VALID_HOST),
+        # REQ-002-D043
         ("CLOCK_LEEWAY", "61", "must be from 0 to 60"),
         ("CLOCK_LEEWAY", "-1", "must be from 0 to 60"),
+        # REQ-002-D069
         ("CLOCK_LEEWAY", "five", "must be a whole number from 0 to 60"),
+        # REQ-002-D070
         ("TOKEN_ALGORITHMS", "HS256", ASYMMETRIC),
         ("TOKEN_ALGORITHMS", "RS256,none", ASYMMETRIC),
+        # REQ-002-D071
         ("TIMEZONE", "Europe/Nowhere", IANA),
+        # REQ-002-D072
         ("TOOLS", "list_items,drop_database", "unknown operations: drop_database"),
+        # REQ-002-D073
         ("TOOLS", "", NO_OPERATION),
         ("TOOLS", " , ", NO_OPERATION),
+        # REQ-002-D076
         ("PORT", "0", "must be from 1 to 65535"),
         ("PORT", "65536", "must be from 1 to 65535"),
+        # REQ-002-D077
         ("LOG_LEVEL", "TRACE", "must be one of DEBUG, INFO, WARNING, ERROR"),
+        # REQ-002-D075
         ("REQUIRED_SCOPES", "", "must name at least one scope"),
         ("REQUIRED_SCOPES", "   ", "must name at least one scope"),
         ("RESOURCE_URL", "https://erp.example.com:/mcp", "must not have an empty port"),
@@ -167,11 +188,13 @@ NO_OPERATION = "must name at least one operation; unset, all are offered"
         ("ISSUER", "https://ID.example.com/realms/example", CANONICAL),
         ("ISSUER", "https://999.0.0.1/realms/x", "must be a URL the metadata can publish"),
         ("ISSUER", "https://256.1.1.1/realms/x", "must be a URL the metadata can publish"),
+        # REQ-002-D068
         ("JWKS_URL", "https://id exa.com/certs", VALID_HOST),
         ("JWKS_URL", "https://id.example.com:/certs", "must not have an empty port"),
         ("JWKS_URL", "https://id.example.com:x/certs", "must be a URL"),
         ("ERPNEXT_URL", "http://erp internal:8080", VALID_HOST),
         ("TIMEZONE", "a" * 300, IANA),
+        # REQ-002-D074
         ("MAX_DRAFTS_PER_HOUR", "0", "must be from 1 to 1000"),
         ("MAX_DRAFTS_PER_HOUR", "1001", "must be from 1 to 1000"),
         ("MAX_DRAFTS_PER_HOUR", "-5", "must be from 1 to 1000"),
@@ -219,6 +242,7 @@ def test_a_url_the_metadata_cannot_publish_is_named_beside_another_bad_url(
     assert problems(**env) == expected
 
 
+# REQ-002-D083
 def test_http_urls_are_allowed_for_loopback_hosts() -> None:
     s = load(
         {
@@ -235,6 +259,7 @@ def test_http_urls_are_allowed_for_loopback_hosts() -> None:
 NOT_LOOPBACK = ["10.0.0.5", "0.0.0.0", "[::]", "localhost.example.com"]
 
 
+# REQ-002-D082
 @pytest.mark.parametrize("host", NOT_LOOPBACK)
 @pytest.mark.parametrize(
     ("name", "path"),
@@ -305,6 +330,7 @@ class Recording(dict[str, str]):
         return super().get(key, default)
 
 
+# REQ-002-D096
 def test_the_code_reads_the_known_variables_and_no_other(monkeypatch: pytest.MonkeyPatch) -> None:
     read: set[str] = set()
 

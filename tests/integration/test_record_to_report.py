@@ -100,6 +100,7 @@ def report_call(erp: FakeErpnext, name: str) -> Received:
 # list_accounts, list_cost_centers (REQ-006-PRS-F001)
 
 
+# REQ-006-D001, REQ-006-D003, REQ-006-D004, REQ-006-D005
 def test_list_accounts_sends_exactly_the_catalogued_call(mcp: Session, erp: FakeErpnext) -> None:
     mcp.call("list_accounts", {"search": "1200", "root_type": "Asset", "limit": 5, "offset": 5})
     [call] = erp.received
@@ -120,6 +121,7 @@ def test_list_accounts_sends_exactly_the_catalogued_call(mcp: Session, erp: Fake
     assert (call.param("limit_start"), call.param("limit_page_length")) == ("5", "6")
 
 
+# REQ-006-D002, REQ-006-D006, REQ-006-D007, REQ-006-D008
 def test_list_accounts_returns_the_companys_ledger_accounts(mcp: Session) -> None:
     result = mcp.call("list_accounts").data
     assert result["records"] == [
@@ -137,6 +139,16 @@ def test_list_accounts_returns_the_companys_ledger_accounts(mcp: Session) -> Non
     ]
 
 
+@pytest.mark.parametrize(
+    ("argument", "added"),
+    # REQ-006-D007, REQ-006-D008
+    [("include_groups", "1000 - Assets - EX"), ("include_disabled", "1300 - Old Bank - EX")],
+)
+def test_each_flag_adds_only_its_accounts(mcp: Session, argument: str, added: str) -> None:
+    result = mcp.call("list_accounts", {argument: True}).data
+    assert [r["name"] for r in result["records"]] == sorted([BANK, added])
+
+
 def test_groups_and_disabled_accounts_only_when_asked_for(mcp: Session, erp: FakeErpnext) -> None:
     result = mcp.call("list_accounts", {"include_groups": True, "include_disabled": True}).data
     assert erp.received[0].param("filters") == [["company", "=", COMPANY]]
@@ -151,6 +163,7 @@ def test_groups_and_disabled_accounts_only_when_asked_for(mcp: Session, erp: Fak
     assert flags == [(True, False), (False, False), (False, True)]
 
 
+# REQ-006-D009, REQ-006-D010
 def test_list_cost_centers_sends_exactly_the_catalogued_call(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -168,15 +181,47 @@ def test_list_cost_centers_sends_exactly_the_catalogued_call(
         ["cost_center_name", "like", "%main%"],
         ["cost_center_number", "like", "%main%"],
     ]
+    assert call.param("order_by") == "name asc"
     assert (call.param("limit_start"), call.param("limit_page_length")) == ("0", "21")
-    assert [r["name"] for r in result["records"]] == ["Main - EX"]
+    assert result["records"] == [
+        {
+            "name": "Main - EX",
+            "cost_center_number": None,
+            "cost_center_name": "Main",
+            "parent_cost_center": "Example GmbH - EX",
+            "is_group": False,
+            "disabled": False,
+            "outside_text": {},
+        }
+    ]
+    # 0 == False in Python: check the JSON types, not only the values
     assert result["records"][0]["is_group"] is False
     assert result["records"][0]["disabled"] is False
+
+
+# REQ-006-D011, REQ-006-D012, REQ-006-D013
+@pytest.mark.parametrize(
+    ("arguments", "expected"),
+    [
+        ({}, ["Main - EX"]),
+        ({"include_groups": True}, ["Example GmbH - EX", "Main - EX"]),
+        ({"include_disabled": True}, ["Main - EX", "Old - EX"]),
+    ],
+)
+def test_groups_and_disabled_cost_centers_only_when_asked_for(
+    mcp: Session, erp: FakeErpnext, arguments: dict[str, bool], expected: list[str]
+) -> None:
+    erp.add("Cost Center", cost_center("Example GmbH - EX", is_group=1, parent_cost_center=None))
+    erp.add("Cost Center", cost_center("Old - EX", disabled=1))
+    erp.add("Cost Center", cost_center("Main - OT", company="Other AG"))
+    result = mcp.call("list_cost_centers", arguments).data
+    assert [r["name"] for r in result["records"]] == expected
 
 
 # list_journal_entries, get_journal_entry (REQ-006-PRS-F002)
 
 
+# REQ-006-D014
 @pytest.mark.parametrize(("state", "docstatus"), [("draft", 0), ("submitted", 1), ("cancelled", 2)])
 def test_list_journal_entries_sends_exactly_the_catalogued_call(
     mcp: Session, erp: FakeErpnext, state: str, docstatus: int
@@ -206,14 +251,25 @@ def test_list_journal_entries_sends_exactly_the_catalogued_call(
     assert (call.param("limit_start"), call.param("limit_page_length")) == ("5", "6")
 
 
+# REQ-006-D015
 def test_list_journal_entries_returns_the_remark_as_outside_text(mcp: Session) -> None:
     result = mcp.call("list_journal_entries").data
-    assert [r["name"] for r in result["records"]] == ["ACC-JV-2026-00001"]
-    record = result["records"][0]
-    assert record["outside_text"] == {"user_remark": "Rent October"}
-    assert record["total_debit"] == 500.0
+    assert result["records"] == [
+        {
+            "name": "ACC-JV-2026-00001",
+            "voucher_type": "Journal Entry",
+            "posting_date": "2026-10-01",
+            "total_debit": 500.0,
+            "total_credit": 500.0,
+            "docstatus": 1,
+            "owner": "bookkeeper@example.com",
+            "modified": "2026-10-01 09:00:00.000000",
+            "outside_text": {"user_remark": "Rent October"},
+        }
+    ]
 
 
+# REQ-006-D017
 def test_every_v16_voucher_type_is_accepted_and_no_other(mcp: Session, erp: FakeErpnext) -> None:
     schema = next(t for t in mcp.tools() if t["name"] == "list_journal_entries")["inputSchema"]
     assert schema["$defs"]["VoucherType"]["enum"] == VOUCHER_TYPES
@@ -223,6 +279,7 @@ def test_every_v16_voucher_type_is_accepted_and_no_other(mcp: Session, erp: Fake
     assert erp.received == []
 
 
+# REQ-006-D016
 def test_get_journal_entry_returns_rows_with_outside_text_apart(mcp: Session) -> None:
     result = mcp.call("get_journal_entry", {"name": "ACC-JV-2026-00001"}).data
     assert result == {
@@ -278,6 +335,7 @@ def test_another_companys_journal_entry_answers_as_unknown(mcp: Session) -> None
 # report_general_ledger (REQ-006-PRS-F003)
 
 
+# REQ-006-D018
 def test_the_ledger_call_carries_exactly_the_fixed_filters(mcp: Session, erp: FakeErpnext) -> None:
     mcp.call("report_general_ledger", {"from_date": "2026-10-01", "to_date": "2026-10-31"})
     assert report_call(erp, "General Ledger").param("filters") == {
@@ -289,6 +347,7 @@ def test_the_ledger_call_carries_exactly_the_fixed_filters(mcp: Session, erp: Fa
     }
 
 
+# REQ-006-D018
 def test_the_ledger_call_carries_the_given_inputs_as_lists(mcp: Session, erp: FakeErpnext) -> None:
     mcp.call(
         "report_general_ledger",
@@ -358,6 +417,7 @@ def test_a_party_type_alone_filters_the_ledger_without_a_lookup(
     }
 
 
+# REQ-006-D019, REQ-006-D023, REQ-006-D027, REQ-006-D028, REQ-006-D029, REQ-006-D032
 def test_with_an_account_the_ledger_has_opening_balance_and_closing(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -376,6 +436,8 @@ def test_with_an_account_the_ledger_has_opening_balance_and_closing(
     assert result["opening"] == {"debit": 1000.0, "credit": 0.0, "balance": 1000.0}
     # As floats, 0.1 + 0.2 is 0.30000000000000004; Enterich sums decimals over every entry.
     assert result["totals"] == {"debit": 0.3, "credit": 0.4, "balance": -0.1}
+    assert result["closing"]["debit"] == pytest.approx(1000.3)
+    assert result["closing"]["credit"] == 0.4
     assert result["closing"]["balance"] == pytest.approx(999.9)
     assert result["currency"] == "EUR"
     assert (result["count"], result["has_more"]) == (2, True)
@@ -394,6 +456,7 @@ def test_with_an_account_the_ledger_has_opening_balance_and_closing(
     }
 
 
+# REQ-006-D025, REQ-006-D026
 def test_without_account_or_party_the_opening_holds_the_opening_entries(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -410,6 +473,7 @@ def test_without_account_or_party_the_opening_holds_the_opening_entries(
     assert result["totals"] == {"debit": 500.0, "credit": 0.0, "balance": 500.0}
 
 
+# REQ-006-D024
 def test_with_a_party_the_rows_carry_their_balance(mcp: Session, erp: FakeErpnext) -> None:
     erp.reports["General Ledger"] = ledger(
         [ledger_entry("ACC-SINV-2026-00001", 119.0, 0.0, party_type="Customer", party="CUST-0001")],
@@ -427,6 +491,7 @@ def test_with_a_party_the_rows_carry_their_balance(mcp: Session, erp: FakeErpnex
     assert result["records"][0]["balance"] == 129.0
 
 
+# REQ-006-D030
 def test_amounts_in_the_accounts_currency_say_so(mcp: Session, erp: FakeErpnext) -> None:
     erp.add("Account", account("1210 - USD Bank - EX", account_currency="USD"))
     erp.reports["General Ledger"] = ledger(
@@ -440,11 +505,25 @@ def test_amounts_in_the_accounts_currency_say_so(mcp: Session, erp: FakeErpnext)
     assert result["currency"] == "USD"
 
 
+# REQ-006-D031
+def test_amounts_in_the_partys_currency_say_so(mcp: Session, erp: FakeErpnext) -> None:
+    # ERPNext switches to a single party's currency as it does to an account's
+    entry = ledger_entry("ACC-SINV-2026-00001", 100.0, 0.0, party_type="Customer")
+    erp.reports["General Ledger"] = ledger([{**entry, "party": "CUST-0001"}], currency="USD")
+    dates = {"from_date": "2026-10-01", "to_date": "2026-10-31"}
+    party = {"party_type": "Customer", "party": "CUST-0001"}
+    result = mcp.call("report_general_ledger", {**dates, **party}).data
+    assert result["currency"] == "USD"
+
+
 @pytest.mark.parametrize(
     ("arguments", "named"),
     [
+        # REQ-006-D033
         ({"account": "9999 - Nowhere - EX"}, "account: "),
+        # REQ-006-D034
         ({"account": "1200 - Bank - OT"}, "account: "),  # another company's
+        # REQ-006-D035
         ({"party_type": "Supplier", "party": "CUST-0001"}, "party: "),
     ],
 )
@@ -466,6 +545,7 @@ def test_a_snapshot_ledger_is_refused(mcp: Session, erp: FakeErpnext) -> None:
     assert "snapshot" in result.text
 
 
+# REQ-006-D028
 def test_summary_rows_are_found_by_position_in_any_language(mcp: Session, erp: FakeErpnext) -> None:
     erp.reports["General Ledger"] = ledger(
         [ledger_entry("ACC-JV-2026-00001", 500.0, 0.0)],
@@ -481,6 +561,7 @@ def test_summary_rows_are_found_by_position_in_any_language(mcp: Session, erp: F
     assert result["closing"]["debit"] == 570.0
 
 
+# REQ-006-D036, REQ-006-D037, REQ-006-D038
 @pytest.mark.parametrize("broken", ["first", "last", "entry_last"])
 def test_a_ledger_without_its_summary_rows_is_a_faulty_answer(
     mcp: Session, erp: FakeErpnext, broken: str
@@ -494,6 +575,7 @@ def test_a_ledger_without_its_summary_rows_is_a_faulty_answer(
     assert "General Ledger lacks its opening, total and closing rows" in result.text
 
 
+# REQ-006-D021, REQ-006-D022
 def test_a_leap_year_fits_and_a_longer_range_is_refused(mcp: Session, erp: FakeErpnext) -> None:
     erp.reports["General Ledger"] = ledger([])
     year = mcp.call("report_general_ledger", {"from_date": "2024-01-01", "to_date": "2024-12-31"})
@@ -508,6 +590,7 @@ def test_a_leap_year_fits_and_a_longer_range_is_refused(mcp: Session, erp: FakeE
 @pytest.mark.parametrize(
     ("arguments", "named"),
     [
+        # REQ-006-D020
         ({"party": "CUST-0001"}, "party_type"),
         ({"party_type": "Employee", "party": "EMP-1"}, "party_type"),
         ({"to_date": "2026-09-30"}, "from_date"),
@@ -546,6 +629,7 @@ def balances() -> list[dict[str, Any]]:
     return [*rows, {}, balance_total(rows)]
 
 
+# REQ-006-D040, REQ-006-D043
 def test_the_trial_balance_finds_the_fiscal_year_and_sends_the_desk_defaults(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -583,6 +667,7 @@ def test_the_trial_balance_finds_the_fiscal_year_and_sends_the_desk_defaults(
     assert result["fiscal_year"] == "2026"
 
 
+# REQ-006-D041, REQ-006-D042, REQ-006-D050
 def test_trial_balance_rows_and_totals(mcp: Session, erp: FakeErpnext) -> None:
     erp.reports["Trial Balance"] = balances()
     result = mcp.call(
@@ -621,6 +706,7 @@ def test_trial_balance_rows_and_totals(mcp: Session, erp: FakeErpnext) -> None:
     assert report_call(erp, "Trial Balance").param("filters")["show_zero_values"] == 1
 
 
+# REQ-006-D052
 def test_trial_balance_totals_are_decimal_sums_over_every_root(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -642,6 +728,7 @@ def test_trial_balance_totals_are_decimal_sums_over_every_root(
     assert result["totals"]["closing_debit"] == 0.3
 
 
+# REQ-006-D049
 def test_a_year_of_the_company_comes_before_one_of_every_company(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -654,6 +741,7 @@ def test_a_year_of_the_company_comes_before_one_of_every_company(
     assert result["fiscal_year"] == "2026-EX"
 
 
+# REQ-006-D048
 def test_a_year_of_other_companies_only_doesnt_count(mcp: Session, erp: FakeErpnext) -> None:
     erp.add("Fiscal Year", fiscal_year("2027-OT", "2027-01-01", "2027-12-31", "Other AG"))
     result = mcp.call("report_trial_balance", {"from_date": "2027-01-01", "to_date": "2027-03-31"})
@@ -663,6 +751,7 @@ def test_a_year_of_other_companies_only_doesnt_count(mcp: Session, erp: FakeErpn
     assert not [r for r in erp.received if r.path == REPORT]
 
 
+# REQ-006-D047
 @pytest.mark.parametrize("companies", [(COMPANY, "Other AG"), ("Other AG", COMPANY)])
 def test_a_year_of_the_company_and_others_counts(
     mcp: Session, erp: FakeErpnext, companies: tuple[str, str]
@@ -677,6 +766,24 @@ def test_a_year_of_the_company_and_others_counts(
     assert report_call(erp, "Trial Balance").param("filters")["fiscal_year"] == "2027-SH"
 
 
+# REQ-006-D046
+def test_a_disabled_fiscal_year_doesnt_count(mcp: Session, erp: FakeErpnext) -> None:
+    erp.add("Fiscal Year", fiscal_year("2027", "2027-01-01", "2027-12-31", disabled=1))
+    result = mcp.call("report_trial_balance", {"from_date": "2027-01-01", "to_date": "2027-03-31"})
+    assert result.error
+    assert result.text.startswith("from_date: 2027-01-01 is in no fiscal year")
+    assert not [r for r in erp.received if r.path == REPORT]
+
+
+# REQ-006-D044
+def test_dates_in_no_fiscal_year_are_refused(mcp: Session, erp: FakeErpnext) -> None:
+    result = mcp.call("report_trial_balance", {"from_date": "2028-01-01", "to_date": "2028-03-31"})
+    assert result.error
+    assert result.text.startswith("from_date: 2028-01-01 is in no fiscal year")
+    assert not [r for r in erp.received if r.path == REPORT]
+
+
+# REQ-006-D045
 def test_dates_in_two_fiscal_years_are_refused(mcp: Session, erp: FakeErpnext) -> None:
     result = mcp.call("report_trial_balance", {"from_date": "2025-12-01", "to_date": "2026-01-31"})
     assert result.error
@@ -685,6 +792,7 @@ def test_dates_in_two_fiscal_years_are_refused(mcp: Session, erp: FakeErpnext) -
     assert not [r for r in erp.received if r.path == REPORT]
 
 
+# REQ-006-D051
 def test_a_trial_balance_without_its_total_row_is_a_faulty_answer(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -694,6 +802,7 @@ def test_a_trial_balance_without_its_total_row_is_a_faulty_answer(
     assert "Trial Balance" in result.text
 
 
+# REQ-006-D049
 def test_the_companys_year_wins_even_when_it_starts_earlier(mcp: Session, erp: FakeErpnext) -> None:
     erp.add("Fiscal Year", fiscal_year("FY-EX", "2025-07-01", "2026-06-30", COMPANY))
     erp.reports["Trial Balance"] = balances()

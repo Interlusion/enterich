@@ -754,6 +754,9 @@ class FakeErpnext:
                 return _refused(417, "ValidationError", message)
             row.update(doctype=f"{doctype} Item", amount=float(round(row["qty"] * row["rate"], 2)))
             row.setdefault("is_free_item", 0)
+            # set_expense_account makes no exception for a return
+            if row["item_code"] in self.stock_items and doctype == "Purchase Invoice":
+                row["expense_account"] = STOCK_NOT_BILLED
         if not any(row["qty"] < 0 for row in rows):
             message = (
                 "At least one item should be entered with negative quantity in return document"

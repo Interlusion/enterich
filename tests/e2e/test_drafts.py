@@ -1,10 +1,11 @@
 """The drafts against the seeded site: create and update as the agent user, the warnings
 as a comment on the draft, and the duplicate check with drafts and invoices people made
-(REQ-001 Drafts, REQ-004-PRS-F005 to REQ-004-PRS-F008, REQ-005-PRS-F005 to
-REQ-005-PRS-F009, REQ-006-PRS-F005 to REQ-006-PRS-F008, REQ-007-PRS-F004 to
-REQ-007-PRS-F007), the limit of drafts per hour (REQ-001-PRS-F019), and the tax rows
-ERPNext adds from item tax templates (REQ-001-PRS-F020), and the tax summary
-(REQ-001-PRS-F022).
+(REQ-001 Drafts, REQ-004-PRS-F005, REQ-004-PRS-F006, REQ-004-PRS-F007, REQ-004-PRS-F008,
+REQ-005-PRS-F005, REQ-005-PRS-F006, REQ-005-PRS-F007, REQ-005-PRS-F008, REQ-005-PRS-F009,
+REQ-006-PRS-F005, REQ-006-PRS-F006, REQ-006-PRS-F007, REQ-006-PRS-F008, REQ-007-PRS-F004,
+REQ-007-PRS-F005, REQ-007-PRS-F006, REQ-007-PRS-F007), the limit of drafts per hour
+(REQ-001-PRS-F019), and the tax rows ERPNext adds from item tax templates
+(REQ-001-PRS-F020), and the tax summary (REQ-001-PRS-F022).
 
 The seed removes earlier runs' drafts; within a run, each test uses its own quantities
 or amounts, so no test's draft is another's duplicate by party, date and items or rows,
@@ -657,6 +658,7 @@ def test_create_and_update_draft_payment_entry(mcp: Session, seeded: Seed, site:
     )
 
 
+# REQ-007-D052, REQ-007-D053
 def test_an_advance_takes_invoices_later(mcp: Session, seeded: Seed, site: Site) -> None:
     advances = advances_apart(site, on=True)
     try:

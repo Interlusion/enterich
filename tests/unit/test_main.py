@@ -10,6 +10,7 @@ from enterich import __main__, log, tools
 from tests.fakes.settings import API_SECRET, ENV
 
 
+# REQ-002-D067, REQ-002-D094, REQ-002-D129
 def test_an_invalid_configuration_stops_enterich(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -32,6 +33,7 @@ def test_an_invalid_configuration_stops_enterich(
     assert API_SECRET not in out
 
 
+# REQ-002-D092, REQ-002-D110
 def test_start_logs_the_settings_and_runs_uvicorn(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -64,6 +66,7 @@ def test_start_logs_the_settings_and_runs_uvicorn(
     assert ran["server_header"] is False
 
 
+# REQ-002-D091, REQ-002-D093
 def test_start_carries_the_warnings(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -81,6 +84,7 @@ def test_start_carries_the_warnings(
     ]
 
 
+# REQ-002-D134, REQ-002-D135, REQ-002-D136
 def test_the_log_level_variable_filters_library_lines_only(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

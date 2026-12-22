@@ -71,6 +71,7 @@ def update(mcp: Session, name: str = DRAFT, modified: str = MODIFIED, **argument
 # create_draft_journal_entry (REQ-006-PRS-F005)
 
 
+# REQ-006-D054
 def test_a_create_sends_exactly_the_catalogued_body(mcp: Session, erp: FakeErpnext) -> None:
     rows = [
         {
@@ -127,6 +128,7 @@ def test_a_create_sends_exactly_the_catalogued_body(mcp: Session, erp: FakeErpne
     }
 
 
+# REQ-006-D054, REQ-006-D056
 def test_a_create_without_a_posting_date_sends_today(mcp: Session, erp: FakeErpnext) -> None:
     result = create(mcp)
     assert not result.error, result.text
@@ -144,6 +146,7 @@ def test_a_create_without_a_posting_date_sends_today(mcp: Session, erp: FakeErpn
     }
 
 
+# REQ-006-D094
 def test_a_create_returns_the_draft(mcp: Session, erp: FakeErpnext) -> None:
     result = create(mcp).data
     name = result["name"]
@@ -181,16 +184,24 @@ REFERENCE = "accounts.0: Value error, reference_type and reference_name come tog
 @pytest.mark.parametrize(
     ("arguments", "says"),
     [
+        # REQ-006-D065
         ({"accounts": [{"account": RENT, "debit": 1, "credit": 1}, PAY_RENT[1]]}, ONE_SIDE),
+        # REQ-006-D066
         ({"accounts": [{"account": RENT}, PAY_RENT[1]]}, ONE_SIDE),
+        # REQ-006-D067
         ({"accounts": [{"account": RENT, "debit": 0}, PAY_RENT[1]]}, ONE_SIDE),
+        # REQ-006-D068
         (
             {"accounts": [{"account": RENT, "debit": 799.99}, PAY_RENT[1]]},
             "accounts: Value error, the debits (799.99) and the credits (800) must be equal",
         ),
+        # REQ-006-D070
         ({"accounts": [{**PAY_RENT[0], "party": "CUST-0001"}, PAY_RENT[1]]}, PARTY),
+        # REQ-006-D071
         ({"accounts": [{**PAY_RENT[0], "party_type": "Customer"}, PAY_RENT[1]]}, PARTY),
+        # REQ-006-D072
         ({"accounts": [{**PAY_RENT[0], "reference_name": "X"}, PAY_RENT[1]]}, REFERENCE),
+        # REQ-006-D073
         (
             {"accounts": [{**PAY_RENT[0], "reference_type": "Sales Invoice"}, PAY_RENT[1]]},
             REFERENCE,
@@ -202,7 +213,9 @@ REFERENCE = "accounts.0: Value error, reference_type and reference_name come tog
         ({"accounts": [{**PAY_RENT[0], "debit": 800.0001}, PAY_RENT[1]]}, "accounts.0.debit: "),
         ({"accounts": PAY_RENT[:1]}, "accounts: List should have at least 2 items"),
         ({"accounts": PAY_RENT * 11}, "accounts: List should have at most 20 items"),
+        # REQ-006-D074
         ({"cheque_no": "TX-1"}, "cheque_date: a reference number (cheque_no) needs its date"),
+        # REQ-006-D075
         (
             {"cheque_date": "2026-11-02"},
             "cheque_no: a reference date (cheque_date) needs its number",
@@ -223,6 +236,7 @@ def test_a_broken_rule_is_refused_before_erpnext(
     assert erp.received == []
 
 
+# REQ-006-D069
 def test_debits_and_credits_balance_as_exact_decimals(mcp: Session) -> None:
     # As floats, 0.1 + 0.2 isn't 0.3.
     rows = [
@@ -273,6 +287,7 @@ def test_the_duplicate_check_sends_exactly_the_catalogued_call(
     ]
 
 
+# REQ-006-D083
 def test_a_create_with_the_drafts_rows_is_refused_naming_it(mcp: Session, erp: FakeErpnext) -> None:
     # The fixture draft: rent 500 against the bank, today; given in another order.
     rows = [{"account": BANK, "credit": 500}, {"account": RENT, "debit": 500}]
@@ -282,6 +297,7 @@ def test_a_create_with_the_drafts_rows_is_refused_naming_it(mcp: Session, erp: F
     assert erp.writes() == []
 
 
+# REQ-006-D090
 def test_an_account_in_another_case_still_matches(mcp: Session, erp: FakeErpnext) -> None:
     # REQ-001-PRS-F027: the draft's rows hold the accounts as stored
     rows = [{"account": RENT.lower(), "debit": 500}, {"account": BANK.upper(), "credit": 500}]
@@ -289,6 +305,31 @@ def test_an_account_in_another_case_still_matches(mcp: Session, erp: FakeErpnext
     assert result.error
     assert result.text == BY_ROWS.refusal(DRAFT)
     assert erp.writes() == []
+
+
+# REQ-006-D091
+def test_an_account_without_its_accents_still_matches(mcp: Session, erp: FakeErpnext) -> None:
+    # REQ-001-PRS-F027: ERPNext finds the account, whose stored name has the accent
+    cash, plain = "1000 - Kassé - EX", "1000 - Kasse - EX"
+    erp.add("Account", account(cash, account_type="Cash"))
+    first = create(mcp, accounts=[PAY_RENT[0], {"account": cash, "credit": 800}]).data
+    again = create(mcp, accounts=[PAY_RENT[0], {"account": plain, "credit": 800}])
+    assert again.error
+    assert again.text == BY_ROWS.refusal(first["name"])
+    assert len(erp.writes(PATH)) == 1
+
+
+# REQ-006-D084, REQ-006-D085
+@pytest.mark.parametrize("other", [{"docstatus": 1}, {"docstatus": 0, "company": "Other AG"}])
+def test_a_submitted_entry_or_another_companys_draft_isnt_a_duplicate(
+    mcp: Session, erp: FakeErpnext, other: dict[str, Any]
+) -> None:
+    erp.docs["Journal Entry"].pop(DRAFT)
+    erp.add("Journal Entry", journal_entry("ACC-JV-2026-00012", posting_date=TODAY, **other))
+    rows = [{"account": RENT, "debit": 500}, {"account": BANK, "credit": 500}]
+    result = create(mcp, accounts=rows)
+    assert not result.error, result.text
+    assert result.data["warnings"] == []
 
 
 def test_a_duplicate_check_that_reads_its_bound_warns(
@@ -316,6 +357,7 @@ def test_a_draft_cut_off_at_the_bound_does_not_match(
     assert result.data["warnings"] == [capped(4)]
 
 
+# REQ-006-D086, REQ-006-D087
 @pytest.mark.parametrize(
     "arguments",
     [
@@ -345,6 +387,7 @@ def test_a_create_differing_in_a_row_or_the_date_goes_through(
     assert result.data["warnings"] == []
 
 
+# REQ-006-D088
 def test_a_repeated_create_with_cents_matches(mcp: Session, erp: FakeErpnext) -> None:
     rows = [{"account": RENT, "debit": 100.25}, {"account": BANK, "credit": 100.25}]
     first = create(mcp, accounts=rows).data
@@ -354,6 +397,7 @@ def test_a_repeated_create_with_cents_matches(mcp: Session, erp: FakeErpnext) ->
     assert len(erp.writes(PATH)) == 1
 
 
+# REQ-006-D089
 @pytest.mark.parametrize("side", ["debit", "credit"])
 def test_an_amount_of_three_decimal_places_is_refused(
     mcp: Session, erp: FakeErpnext, side: str
@@ -396,6 +440,7 @@ ROUNDED_APART = [
 ]
 
 
+# REQ-006-D092
 def test_totals_erpnext_rounded_apart_warn(mcp: Session, erp: FakeErpnext) -> None:
     erp.currency_precision = 0
     result = create(mcp, accounts=ROUNDED_APART).data
@@ -405,12 +450,14 @@ def test_totals_erpnext_rounded_apart_warn(mcp: Session, erp: FakeErpnext) -> No
         "against a total credit of 16; adjust the rows so that they balance, or ERPNext "
         "refuses to submit the entry."
     ]
-    assert len(erp.comments) == 1
+    [comment] = erp.comments
+    assert "total debit of 15 against a total credit of 16;" in comment["content"]
 
 
 # update_draft_journal_entry
 
 
+# REQ-006-D055
 def test_an_update_sends_exactly_the_catalogued_body(mcp: Session, erp: FakeErpnext) -> None:
     rows = [
         {"account": RENT, "debit": 650, "cost_center": "Main - EX"},
@@ -440,6 +487,7 @@ def test_an_update_sends_exactly_the_catalogued_body(mcp: Session, erp: FakeErpn
     }
 
 
+# REQ-006-D078
 def test_clearing_the_reference_clears_its_date(mcp: Session, erp: FakeErpnext) -> None:
     dated = update(mcp, cheque_no="TX-1", cheque_date="2026-10-28").data
     result = update(mcp, modified=dated["modified"], cheque_no="", user_remark="")
@@ -453,6 +501,7 @@ def test_clearing_the_reference_clears_its_date(mcp: Session, erp: FakeErpnext) 
     }
 
 
+# REQ-006-D079
 def test_a_date_for_a_draft_with_a_reference_goes_through(mcp: Session, erp: FakeErpnext) -> None:
     dated = update(mcp, cheque_no="TX-1", cheque_date="2026-10-28").data
     result = update(mcp, modified=dated["modified"], cheque_date="2026-10-27")
@@ -464,8 +513,11 @@ def test_a_date_for_a_draft_with_a_reference_goes_through(mcp: Session, erp: Fak
 @pytest.mark.parametrize(
     ("arguments", "says"),
     [
+        # REQ-006-D080
         ({"cheque_date": "2026-10-27"}, "cheque_no: a reference date (cheque_date) needs its"),
+        # REQ-006-D077
         ({"cheque_no": "TX-2"}, "cheque_date: a reference number (cheque_no) needs its date"),
+        # REQ-006-D076
         (
             {"accounts": [{"account": RENT, "debit": 1}, {"account": BANK, "credit": 2}]},
             "accounts: Value error, the debits (1) and the credits (2) must be equal",
@@ -484,6 +536,14 @@ def test_an_update_breaking_a_rule_is_refused_before_a_write(
     assert erp.writes() == []
 
 
+# REQ-006-D076
+def test_an_update_with_unbalanced_rows_reaches_no_erpnext(mcp: Session, erp: FakeErpnext) -> None:
+    result = update(mcp, accounts=[{"account": RENT, "debit": 1}, {"account": BANK, "credit": 2}])
+    assert "the debits (1) and the credits (2) must be equal" in result.text
+    assert erp.received == []
+
+
+# REQ-006-D081
 def test_an_update_without_rows_needs_the_drafts_rows_to_balance(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -500,6 +560,7 @@ def test_an_update_without_rows_needs_the_drafts_rows_to_balance(
     assert not update(mcp, accounts=rows).error
 
 
+# REQ-006-D082
 def test_a_drafts_date_without_a_number_says_how_to_clear_it(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -514,22 +575,21 @@ def test_a_drafts_date_without_a_number_says_how_to_clear_it(
     assert not update(mcp, cheque_no="").error
 
 
+# REQ-006-D057, REQ-006-D058, REQ-006-D059, REQ-006-D060, REQ-006-D061, REQ-006-D062
 @pytest.mark.parametrize(
-    "overrides",
-    [
-        {"voucher_type": "Bank Entry"},
-        {"voucher_type": "Opening Entry"},
-        {"voucher_type": "Bank Entry", "docstatus": 1},
-    ],
+    ("docstatus", "modified"),
+    [(0, MODIFIED), (1, MODIFIED), (0, "2026-01-01 00:00:00.000000")],
+    ids=["as read", "submitted", "stale"],
 )
+@pytest.mark.parametrize("voucher_type", ["Bank Entry", "Opening Entry"])
 def test_another_voucher_type_is_refused_naming_the_one_enterich_changes(
-    mcp: Session, erp: FakeErpnext, overrides: dict[str, Any]
+    mcp: Session, erp: FakeErpnext, voucher_type: str, docstatus: int, modified: str
 ) -> None:
     # REQ-001-PRS-F003: the agent can read it, so it learns why it can't change it
-    other = journal_entry("ACC-JV-2026-00012", **{"docstatus": 0, **overrides})
-    erp.add("Journal Entry", other)
-    # Stale as well: the refusal comes before the state and `modified` are checked.
-    result = update(mcp, "ACC-JV-2026-00012", "2026-01-01 00:00:00.000000", user_remark="X")
+    stored = {"voucher_type": voucher_type, "docstatus": docstatus, "modified": MODIFIED}
+    erp.add("Journal Entry", journal_entry("ACC-JV-2026-00012", owner=AGENT, **stored))
+    # The refusal comes before the draft's state and `modified` are checked
+    result = update(mcp, "ACC-JV-2026-00012", modified, user_remark="X")
     assert result.error
     assert result.text == (
         "name: ACC-JV-2026-00012 isn't a journal entry of voucher type Journal Entry, the only "
@@ -538,6 +598,7 @@ def test_another_voucher_type_is_refused_naming_the_one_enterich_changes(
     assert erp.writes() == []
 
 
+# REQ-006-D063
 @pytest.mark.parametrize("docstatus", [0, 1])
 def test_another_companys_journal_entry_answers_as_unknown(
     mcp: Session, erp: FakeErpnext, docstatus: int
@@ -552,6 +613,7 @@ def test_another_companys_journal_entry_answers_as_unknown(
     assert erp.writes() == []
 
 
+# REQ-006-D064
 def test_a_multi_currency_draft_isnt_changed(mcp: Session, erp: FakeErpnext) -> None:
     erp.docs["Journal Entry"][DRAFT]["multi_currency"] = 1
     result = update(mcp, user_remark="Changed")
@@ -589,6 +651,7 @@ def test_a_stale_update_changes_nothing(mcp: Session, erp: FakeErpnext) -> None:
     assert erp.writes() == []
 
 
+# REQ-006-D093
 def test_an_update_warns_where_totals_were_rounded_apart(mcp: Session, erp: FakeErpnext) -> None:
     erp.currency_precision = 0
     result = update(mcp, accounts=ROUNDED_APART).data
@@ -596,8 +659,10 @@ def test_an_update_warns_where_totals_were_rounded_apart(mcp: Session, erp: Fake
     assert "total debit of 15 against a total credit of 16;" in warning
     [comment] = erp.comments
     assert comment["reference_name"] == DRAFT
+    assert "total debit of 15 against a total credit of 16;" in comment["content"]
 
 
+# REQ-006-D095
 @pytest.mark.parametrize(
     "arguments",
     [

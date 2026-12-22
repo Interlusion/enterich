@@ -1,5 +1,5 @@
 """Bank and cash against the seeded site: the company's bank accounts, bank transactions
-and payment entries (REQ-007-PRS-F001 to REQ-007-PRS-F003)."""
+and payment entries (REQ-007-PRS-F001, REQ-007-PRS-F002 and REQ-007-PRS-F003)."""
 
 from tests.e2e.seed import DEBTORS, IBAN, Seed
 from tests.integration.mcp import Session

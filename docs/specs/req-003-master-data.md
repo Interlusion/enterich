@@ -4,7 +4,8 @@
 | :- | :- |
 | **Status** | Baselined |
 | **Version** | 1.0 |
-| **Date** | 2026-10-27 |
+| **Date** | 2026-12-22 |
+| **Next case key** | D011 |
 | **Author** | loxy (drafted with Claude) |
 
 ## Intended Use
@@ -45,10 +46,17 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
-- An item with Item Default rows for two companies returns only the assigned company's accounts and cost centres.
-- An item with Item Tax rows for templates of two companies returns only those of the assigned company's templates.
+- D001 `list_items` sends ERPNext exactly the catalogued fields, filters and order.
+- D002 `list_items` returns each record with exactly the catalogued fields.
+- D003 `list_items` with a `search` returns the items whose item code contains it.
+- D004 `list_items` with a `search` returns the items whose item name contains it.
+- D005 `list_items` returns a disabled item only with `include_disabled`.
+- D006 `get_item` makes exactly the catalogued calls to ERPNext.
+- D007 `get_item` returns exactly the catalogued fields.
+- D008 An item with Item Default rows for two companies returns only the assigned company's accounts and cost centres.
+- D009 An item without an Item Default row for the assigned company returns its accounts and cost centres empty.
+- D010 An item with Item Tax rows for templates of two companies returns only those of the assigned company's templates.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 ## Operation Catalogue
 

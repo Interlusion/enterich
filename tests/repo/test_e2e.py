@@ -53,6 +53,7 @@ def test_the_seeded_rights_are_the_specs_rights() -> None:
     assert normalised(RIGHTS) == normalised(spec_rights())
 
 
+# REQ-002-D175
 def test_each_operation_has_one_rights_row_in_its_area_spec() -> None:
     """The end-to-end rights tests run the specs' rows, so an operation without a row
     would go unproven (REQ-002-PRS-NF013)."""

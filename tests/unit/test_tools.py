@@ -53,6 +53,7 @@ async def call(
     return result.is_error, content.text
 
 
+# REQ-002-D126, REQ-002-D127
 async def test_a_crash_writes_an_error_line_and_tells_the_agent_nothing_of_it(
     monkeypatch: pytest.MonkeyPatch, logs: Logs
 ) -> None:
@@ -207,6 +208,7 @@ def test_each_write_names_the_doctype_it_comments_on() -> None:
     assert all(op.doctype is None for op in tools.operations() if op.kind == "read")
 
 
+# REQ-002-D121, REQ-002-D122, REQ-002-D123, REQ-002-D124
 async def test_long_keys_and_lists_are_cut_in_the_line(
     monkeypatch: pytest.MonkeyPatch, logs: Logs
 ) -> None:

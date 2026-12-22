@@ -59,6 +59,7 @@ def logs() -> Iterator[Logs]:
     captured = Logs()
     log.configure("DEBUG", captured.stream)
     yield captured
+    # REQ-002-D132, REQ-002-D133
     lines = captured.lines()  # every line parses as JSON
     assert {line["event"] for line in lines} <= KNOWN_EVENTS
     text = captured.stream.getvalue()

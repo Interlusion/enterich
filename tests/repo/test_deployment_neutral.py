@@ -108,6 +108,7 @@ def tracked() -> list[Path]:
     return [ROOT / name for name in names.split("\0") if name]
 
 
+# REQ-002-D187
 def test_no_tracked_file_names_a_host_or_email_address_of_a_deployment() -> None:
     found: list[str] = []
     for path in tracked():
@@ -119,6 +120,7 @@ def test_no_tracked_file_names_a_host_or_email_address_of_a_deployment() -> None
     assert found == []
 
 
+# REQ-002-D188, REQ-002-D189
 def test_a_deployments_host_and_email_address_are_found() -> None:
     # Joined here, so this file doesn't name them itself
     domain = "acme-gmbh" + ".de"
@@ -126,6 +128,7 @@ def test_a_deployments_host_and_email_address_are_found() -> None:
     assert list(offending(text)) == [(1, f"erp.{domain}"), (2, f"buchhaltung@{domain}")]
 
 
+# REQ-002-D190
 def test_examples_placeholders_and_addresses_that_arent_public_pass() -> None:
     text = (
         "https://erp.example.com/mcp http://127.0.0.1:8080 http://[::1]:8080 "
@@ -135,6 +138,7 @@ def test_examples_placeholders_and_addresses_that_arent_public_pass() -> None:
     assert list(offending(text)) == []
 
 
+# REQ-002-D191
 def test_a_public_host_passes_only_from_the_list() -> None:
     assert url_host_allowed("github.com")
     assert not url_host_allowed("gitlab.com")
