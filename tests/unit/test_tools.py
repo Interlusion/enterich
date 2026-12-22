@@ -158,6 +158,7 @@ async def test_a_create_names_the_document(monkeypatch: pytest.MonkeyPatch, logs
     assert logs.events("operation")[0]["outcome"] == {"document": "SINV-0001"}
 
 
+# REQ-001-D255
 async def test_a_write_too_large_without_its_tables_returns_its_number_and_comments(
     monkeypatch: pytest.MonkeyPatch, logs: Logs
 ) -> None:

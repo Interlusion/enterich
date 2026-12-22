@@ -6,6 +6,7 @@ from typing import Any
 from enterich.tools.drafts import row_warnings
 
 
+# REQ-001-D127
 def test_a_row_after_a_free_item_row_is_matched_with_its_own_given_row() -> None:
     rule = '["PRLE-0001"]'
     saved: list[dict[str, Any]] = [

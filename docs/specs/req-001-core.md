@@ -5,6 +5,7 @@
 | **Status** | Baselined |
 | **Version** | 1.2 |
 | **Date** | 2026-12-22 |
+| **Next case key** | D261 |
 | **Author** | loxy (drafted with Claude) |
 
 ## Intended Use
@@ -208,11 +209,10 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- Each read operation of the area specs sends ERPNext only its DocType or report, fields, fixed filters and order as catalogued.
-- A `limit` of 101 is refused before any ERPNext call.
-- A `limit` of 0 is refused before any ERPNext call.
+- D001 Each read operation of the area specs sends ERPNext only its DocType or report, fields, fixed filters and order as catalogued.
+- D002 A `limit` of 101 is refused before any ERPNext call.
+- D003 A `limit` of 0 is refused before any ERPNext call.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-001-PRS-F002: Draft create operations
 
@@ -227,15 +227,14 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- Sent: For each create operation, the body ERPNext receives equals its catalogue's "Sent to ERPNext" column.
-- Schema: An input not in the schema, at the top level (`docstatus: 1`), is refused before any ERPNext call.
-- Schema: `company` as an input is refused before any ERPNext call.
-- Schema: An input not in the schema, in a row, is refused before any ERPNext call.
-- Schema: Every published input schema has `additionalProperties: false` at every level.
-- Tax template: A draft created with a tax template carries the template's rows as ERPNext returned them.
-- Result: For each create operation, the result carries number, `modified`, totals, tax rows where the document has them, and URL.
+- D004 Sent: For each create operation, the body ERPNext receives equals its catalogue's "Sent to ERPNext" column.
+- D005 Schema: An input not in the schema, at the top level (`docstatus: 1`), is refused before any ERPNext call.
+- D006 Schema: `company` as an input is refused before any ERPNext call.
+- D007 Schema: An input not in the schema, in a row, is refused before any ERPNext call.
+- D008 Schema: Every published input schema has `additionalProperties: false` at every level.
+- D009 Tax template: A draft created with a tax template carries the template's rows as ERPNext returned them.
+- D010 Result: For each create operation, the result carries number, `modified`, totals, tax rows where the document has them, and URL.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-001-PRS-F003: Draft update operations
 
@@ -250,19 +249,18 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- Drafts: An update of a submitted document is refused without a write to ERPNext.
-- Drafts: An update of a cancelled document is refused without a write to ERPNext.
-- Drafts: For each update operation, an update of another company's document is refused without a write to ERPNext.
-- Drafts: For each update operation, an update of a draft another user created (`owner`) is refused without a write to ERPNext, with a message saying that the agent changes only the agent user's drafts.
-- Drafts: A draft the agent user created and a person then edited can be updated with its new `modified`.
-- Sent: For each update operation, the body ERPNext receives equals the "Sent to ERPNext" column for the given inputs.
-- Rows: Rows given in an update replace all existing rows: a draft with three rows updated with one row has exactly that row.
-- Kind: An update of a draft of a kind the area spec rules out is refused naming `name` and the kind the operation changes.
-- Kind: Such an update is refused the same way when the draft is submitted.
-- Kind: Such an update is refused the same way when the draft's `modified` is stale.
-- Kind: Another company's document of such a kind still answers as one that doesn't exist (REQ-001-PRS-F007).
+- D011 Drafts: An update of a submitted document is refused without a write to ERPNext.
+- D012 Drafts: An update of a cancelled document is refused without a write to ERPNext.
+- D013 Drafts: For each update operation, an update of another company's document is refused without a write to ERPNext.
+- D014 Drafts: For each update operation, an update of a draft another user created (`owner`) is refused without a write to ERPNext, with a message saying that the agent changes only the agent user's drafts.
+- D015 Drafts: A draft the agent user created and a person then edited can be updated with its new `modified`.
+- D016 Sent: For each update operation, the body ERPNext receives equals the "Sent to ERPNext" column for the given inputs.
+- D017 Rows: Rows given in an update replace all existing rows: a draft with three rows updated with one row has exactly that row.
+- D018 Kind: An update of a draft of a kind the area spec rules out is refused naming `name` and the kind the operation changes.
+- D019 Kind: Such an update is refused the same way when the draft is submitted.
+- D020 Kind: Such an update is refused the same way when the draft's `modified` is stale.
+- D021 Kind: Another company's document of such a kind still answers as one that doesn't exist (REQ-001-PRS-F007).
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-001-PRS-F004: Stale updates refused
 
@@ -272,12 +270,11 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- For each update operation, an update without `modified` is refused before any ERPNext call.
-- An update with an old timestamp is refused with a message saying the draft changed.
-- An update with an old timestamp changes nothing.
-- An update whose draft changes between Enterich's check and its write, which ERPNext refuses (`TimestampMismatchError`), is refused with the same message.
+- D022 For each update operation, an update without `modified` is refused before any ERPNext call.
+- D023 An update with an old timestamp is refused with a message saying the draft changed.
+- D024 An update with an old timestamp changes nothing.
+- D025 An update whose draft changes between Enterich's check and its write, which ERPNext refuses (`TimestampMismatchError`), is refused with the same message.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-001-PRS-F005: Possible duplicates refused
 
@@ -291,18 +288,17 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- Match: For each create operation, a create sent again after its answer was lost (the first one reached ERPNext) is refused with the first draft's number and naming `allow_duplicate`.
-- Match: For each create operation, a create sent again after its answer was lost inserts nothing.
-- Match: A create that matches a draft another user created is refused.
-- Match: A create that differs from every existing document in a field of its match goes through without a warning.
-- Allowed: For each create operation, with `allow_duplicate: true`, a matching create goes through.
-- Allowed: For each create operation, with `allow_duplicate: true`, the result of a matching create names the match in `warnings`.
-- Rows: A check that compares rows asks ERPNext for at most 1,000.
-- Rows: For each check that compares rows, a create whose check reads as many rows as it may goes through, if nothing matches, with the warning in its result.
-- Rows: For each check that compares rows, a create whose check reads as many rows as it may goes through, if nothing matches, with the warning in its comment.
-- Rows: For each check that compares rows, a create whose rows match only the part read of the last document read goes through with the warning.
+- D026 Match: For each create operation, a create sent again after its answer was lost (the first one reached ERPNext) is refused with the first draft's number and naming `allow_duplicate`.
+- D027 Match: For each create operation, a create sent again after its answer was lost inserts nothing.
+- D028 Match: A create that matches a draft another user created is refused.
+- D029 Match: A create that differs from every existing document in a field of its match goes through without a warning.
+- D030 Allowed: For each create operation, with `allow_duplicate: true`, a matching create goes through.
+- D031 Allowed: For each create operation, with `allow_duplicate: true`, the result of a matching create names the match in `warnings`.
+- D032 Rows: A check that compares rows asks ERPNext for at most 1,000.
+- D033 Rows: For each check that compares rows, a create whose check reads as many rows as it may goes through, if nothing matches, with the warning in its result.
+- D034 Rows: For each check that compares rows, a create whose check reads as many rows as it may goes through, if nothing matches, with the warning in its comment.
+- D035 Rows: For each check that compares rows, a create whose rows match only the part read of the last document read goes through with the warning.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-001-PRS-F006: No generic operations
 
@@ -315,17 +311,16 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- Calls: The published tool list equals the snapshot.
-- Calls: The snapshot changes only with a reviewed change to the area specs (inspection)
-- Inputs: No input schema has a property that accepts a DocType, report, method, field list, filter or path.
-- Calls: No ERPNext call Enterich makes sends a document with `docstatus` other than 0.
-- Calls: No ERPNext call Enterich makes sends a document with `amended_from`.
-- Calls: No ERPNext call Enterich makes uses `run_method` or `run_doc_method`.
-- Calls: No ERPNext call Enterich makes uses the submit, cancel, delete or discard routes.
-- Calls: No ERPNext call Enterich makes uses the purchase invoice block and release-date methods.
-- Calls: Every published operation is in an area spec's catalogue, with exactly its inputs.
+- D036 Calls: The published tool list equals the snapshot.
+- D037 Calls: The snapshot changes only with a reviewed change to the area specs (inspection)
+- D038 Inputs: No input schema has a property that accepts a DocType, report, method, field list, filter or path.
+- D039 Calls: No ERPNext call Enterich makes sends a document with `docstatus` other than 0.
+- D040 Calls: No ERPNext call Enterich makes sends a document with `amended_from`.
+- D041 Calls: No ERPNext call Enterich makes uses `run_method` or `run_doc_method`.
+- D042 Calls: No ERPNext call Enterich makes uses the submit, cancel, delete or discard routes.
+- D043 Calls: No ERPNext call Enterich makes uses the purchase invoice block and release-date methods.
+- D256 Calls: Every published operation is in an area spec's catalogue, with exactly its inputs.
 - Verification: inspection and test.
-- Evidence: the tool-list snapshot in Enterich's test suite; `FakeErpnext` refuses and records every such call, and each integration test fails on one.
 
 #### REQ-001-PRS-F007: The assigned company from configuration
 
@@ -339,16 +334,15 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- Set: Every create body carries the configured company.
-- Filter: Every list of a company's records and every report filters by the configured company.
-- Refuse: A get of a document whose company differs answers as for a name that doesn't exist (REQ-001-PRS-F009).
-- Refuse: For each update operation, an update of a document whose company differs answers as for a name that doesn't exist (REQ-001-PRS-F009).
-- Refuse: For each invoice create operation, a create given a tax template of another company answers as for a template that doesn't exist, naming `taxes_and_charges`.
-- Refuse: For each invoice create operation, a create given a tax template of another company writes nothing.
-- Refuse: For each invoice update operation, an update given a tax template of another company answers as for a template that doesn't exist, naming `taxes_and_charges`.
-- Refuse: For each invoice update operation, an update given a tax template of another company writes nothing.
+- D044 Set: Every create body carries the configured company.
+- D045 Filter: Every list of a company's records and every report filters by the configured company.
+- D046 Refuse: A get of a document whose company differs answers as for a name that doesn't exist (REQ-001-PRS-F009).
+- D047 Refuse: For each update operation, an update of a document whose company differs answers as for a name that doesn't exist (REQ-001-PRS-F009).
+- D048 Refuse: For each invoice create operation, a create given a tax template of another company answers as for a template that doesn't exist, naming `taxes_and_charges`.
+- D049 Refuse: For each invoice create operation, a create given a tax template of another company writes nothing.
+- D050 Refuse: For each invoice update operation, an update given a tax template of another company answers as for a template that doesn't exist, naming `taxes_and_charges`.
+- D051 Refuse: For each invoice update operation, an update given a tax template of another company writes nothing.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-001-PRS-F008: Refusals reported
 
@@ -362,20 +356,19 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- ERPNext's refusals: A permission error, a validation error and a link error from ERPNext each carry their status, type and message, labelled as ERPNext's.
-- ERPNext's refusals: Such a refusal reaches the agent as a tool error.
-- Plain text: HTML in ERPNext's message is removed.
-- Plain text: Entities in ERPNext's message are decoded.
-- ERPNext's refusals: An error body's `exc` (the traceback), `exception` and `_debug_messages` don't reach the agent.
-- ERPNext's refusals: A refusal whose `_server_messages` hold a notice before the refusal's message carries that message alone, marked `raise_exception` or not.
-- ERPNext's refusals: A message sent as a list carries its items.
-- ERPNext's refusals: A refusal without `_server_messages` yields the status and `exc_type`.
-- ERPNext's refusals: A 403 or 404 for a name input without `_server_messages` yields the text of REQ-001-PRS-F009.
-- Enterich's own refusals: An input that breaks the schema is refused with the property and rule.
-- Plain text: A message of 2,000 characters from ERPNext reaches the agent as at most 300 characters.
-- Plain text: The refusal of an input with 50 unknown properties reaches the agent as at most 300 characters.
+- D052 ERPNext's refusals: A permission error, a validation error and a link error from ERPNext each carry their status, type and message, labelled as ERPNext's.
+- D053 ERPNext's refusals: Such a refusal reaches the agent as a tool error.
+- D054 Plain text: HTML in ERPNext's message is removed.
+- D055 Plain text: Entities in ERPNext's message are decoded.
+- D056 ERPNext's refusals: An error body's `exc` (the traceback), `exception` and `_debug_messages` don't reach the agent.
+- D057 ERPNext's refusals: A refusal whose `_server_messages` hold a notice before the refusal's message carries that message alone, marked `raise_exception` or not.
+- D058 ERPNext's refusals: A message sent as a list carries its items.
+- D059 ERPNext's refusals: A refusal without `_server_messages` yields the status and `exc_type`.
+- D060 ERPNext's refusals: A 403 or 404 for a name input without `_server_messages` yields the text of REQ-001-PRS-F009.
+- D061 Enterich's own refusals: An input that breaks the schema is refused with the property and rule.
+- D062 Plain text: A message of 2,000 characters from ERPNext reaches the agent as at most 300 characters.
+- D063 Plain text: The refusal of an input with 50 unknown properties reaches the agent as at most 300 characters.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-001-PRS-F009: Unknown or unpermitted names
 
@@ -385,10 +378,9 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- A 404 for a tax template name produces a tool error naming `taxes_and_charges` and both possible causes.
-- A 403 for a tax template name produces a tool error naming `taxes_and_charges` and both possible causes.
+- D064 A 404 for a tax template name produces a tool error naming `taxes_and_charges` and both possible causes.
+- D065 A 403 for a tax template name produces a tool error naming `taxes_and_charges` and both possible causes.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-001-PRS-F010: Name inputs stay names
 
@@ -401,15 +393,14 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- Form: `../User/Administrator` and `a/./b` are refused before any ERPNext call.
-- Form: A name with a newline, U+2028 or U+202E is refused before any ERPNext call.
-- Form: A 141-character name is refused before any ERPNext call.
-- Form: An empty name is refused before any ERPNext call.
-- Form: A name with leading or with trailing whitespace is refused before any ERPNext call.
-- Sent: A name with `/`, `%`, `&`, `?`, `#` or spaces, such as `X?run_method=discard` or `a#b`, reaches ERPNext unchanged as one parameter.
-- Sent: Such a name reaches ERPNext unchanged as one encoded path segment.
+- D066 Form: `../User/Administrator` and `a/./b` are refused before any ERPNext call.
+- D067 Form: A name with a newline, U+2028 or U+202E is refused before any ERPNext call.
+- D068 Form: A 141-character name is refused before any ERPNext call.
+- D069 Form: An empty name is refused before any ERPNext call.
+- D070 Form: A name with leading or with trailing whitespace is refused before any ERPNext call.
+- D071 Sent: A name with `/`, `%`, `&`, `?`, `#` or spaces, such as `X?run_method=discard` or `a#b`, reaches ERPNext unchanged as one parameter.
+- D072 Sent: Such a name reaches ERPNext unchanged as one encoded path segment.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-001-PRS-F011: Operations chosen
 
@@ -422,14 +413,13 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- Offered: With a list of operations, `tools/list` shows exactly those.
-- Offered: With a list of operations, calling another gives an unknown-tool error.
-- Offered: Without a list, `tools/list` shows every operation.
-- Start: A misspelt operation name stops Enterich at start with a message naming it.
-- Start: A list set but blank stops Enterich at start with a message.
-- Start: A list set but only commas stops Enterich at start with a message.
+- D073 Offered: With a list of operations, `tools/list` shows exactly those.
+- D074 Offered: With a list of operations, calling another gives an unknown-tool error.
+- D075 Offered: Without a list, `tools/list` shows every operation.
+- D076 Start: A misspelt operation name stops Enterich at start with a message naming it.
+- D077 Start: A list set but blank stops Enterich at start with a message.
+- D078 Start: A list set but only commas stops Enterich at start with a message.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-001-PRS-F012: Tax template without tax
 
@@ -439,11 +429,10 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- A create with a template whose rows have rate 0, of items without an item tax template, returns the warning.
-- An update giving such a template returns the warning.
-- A purchase draft whose Add and Deduct rows cancel out to a tax total of 0, as with a reverse-charge template, doesn't return the warning.
+- D079 A create with a template whose rows have rate 0, of items without an item tax template, returns the warning.
+- D080 An update giving such a template returns the warning.
+- D081 A purchase draft whose Add and Deduct rows cancel out to a tax total of 0, as with a reverse-charge template, doesn't return the warning.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-001-PRS-F013: No approval in the loop
 
@@ -453,10 +442,9 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- The integration suite calls every operation with a client that never confirms anything.
-- No code path sends a request to the client or reads an annotation for a decision (inspection)
+- D082 The integration suite calls every operation with a client that never confirms anything.
+- D083 No code path sends a request to the client or reads an annotation for a decision (inspection)
 - Verification: test and inspection.
-- Evidence: Enterich's test suite; code review at each release.
 
 #### REQ-001-PRS-F014: Operation conventions
 
@@ -466,24 +454,23 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- An `offset` of 10,001 is refused naming the input and the rule.
-- A quantity with 4 decimal places is refused naming the input and the rule.
-- A `to_date` before `from_date` is refused naming the input and the rule.
-- For each operation with a `search`, a `search` for `50%` matches the text `50%` only, not any text starting with `50`.
-- Debits of 0.1 and 0.2 against a credit of 0.3 are equal: numbers are compared as decimals.
-- Each list and report result carries `count`, `offset`, `has_more`, `records` and `truncated`.
-- `has_more` is true when more records follow.
-- Each get result carries `modified`, `url` and `truncated`.
-- Yes/no fields come as `true` and `false`.
-- Each `state` of the invoice lists sends exactly the filter of the States table.
-- Each `state` of the journal entry and payment entry lists sends exactly the filter of the States table.
-- An update clearing a field its area spec doesn't name as clearable is refused.
-- Each create operation's description says to list the drafts after an error or a timeout.
-- The description of every operation whose result has tax rows says what the Results say of `rate`, `tax_amount`, a Deduct and a Valuation row, and of the tax summary's amounts.
-- The descriptions of the invoice create operations say to give `taxes_and_charges`, and which operation lists the templates.
-- For each report operation, a report ERPNext would prepare in the background is refused after the one call.
+- D084 An `offset` of 10,001 is refused naming the input and the rule.
+- D085 A quantity with 4 decimal places is refused naming the input and the rule.
+- D086 A `to_date` before `from_date` is refused naming the input and the rule.
+- D087 For each operation with a `search`, a `search` for `50%` matches the text `50%` only, not any text starting with `50`.
+- D088 Debits of 0.1 and 0.2 against a credit of 0.3 are equal: numbers are compared as decimals.
+- D089 Each list and report result carries `count`, `offset`, `has_more`, `records` and `truncated`.
+- D090 `has_more` is true when more records follow.
+- D091 Each get result carries `modified`, `url` and `truncated`.
+- D092 Yes/no fields come as `true` and `false`.
+- D093 Each `state` of the invoice lists sends exactly the filter of the States table.
+- D094 Each `state` of the journal entry and payment entry lists sends exactly the filter of the States table.
+- D095 An update clearing a field its area spec doesn't name as clearable is refused.
+- D096 Each create operation's description says to list the drafts after an error or a timeout.
+- D258 The description of every operation whose result has tax rows says what the Results say of `rate`, `tax_amount`, a Deduct and a Valuation row, and of the tax summary's amounts.
+- D259 The descriptions of the invoice create operations say to give `taxes_and_charges`, and which operation lists the templates.
+- D260 For each report operation, a report ERPNext would prepare in the background is refused after the one call.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-001-PRS-F015: Origin and warnings on the draft
 
@@ -498,31 +485,30 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- Comment, Content: A create leaves one comment naming the operation and the call ID that its `operation` log line carries.
-- Comment, Content: An update giving `items` and `remarks` leaves one comment naming the operation, the call ID that its `operation` log line carries, and `items` and `remarks`.
-- Content: A comment without warnings holds nothing else: no input value, no outside text, nothing of the token or its session.
-- Comment, Content: A create with `allow_duplicate: true` that matches an existing draft leaves one comment, which also names the match.
-- Content: Each warning is on a line of its own, after the origin.
-- Content: A draft with a tax template and zero tax gets the warning of REQ-001-PRS-F012 in its comment.
-- Comment: A refused create leaves no comment.
-- Comment: A refused update leaves no comment.
-- Comment: A create whose result comes without its tables (REQ-001-PRS-NF003) leaves one comment.
-- Comment: Markup in a warning reaches ERPNext escaped, as text.
-- Written draft: A create whose saved draft Enterich fails to read into its result (a tax detail that isn't a number) returns the draft's name and `modified` with a warning naming the failure.
-- Comment: Such a create leaves its comment.
-- Written draft: The log line of such a create records the document.
-- Written draft: With `allow_duplicate: true` and a match, the match's warning comes before the failure's in the result of such a create.
-- Content: With `allow_duplicate: true` and a match, the match's warning comes before the failure's in the comment of such a create.
-- Written draft: A create whose 60 seconds run out after ERPNext answered with the written draft returns the draft's name and `modified` with a warning naming the time.
-- Missing comment: A failing comment call yields a result with the draft and a warning that the comment is missing.
-- Missing comment: A comment call that would end after the operation's 60 seconds yields a result with the draft and a warning that the comment is missing.
-- Missing comment: With a comment call that would end after the operation's 60 seconds, the result comes within them.
-- Missing comment: A failure Enterich didn't foresee, while the comment is added, still yields a result with the draft and a warning naming the failure.
-- Missing comment: A failure Enterich didn't foresee, while the comment is added, writes an `error` log line.
-- Written draft: A failure Enterich didn't foresee, while the result is written, still yields a result with the draft and a warning naming the failure.
-- Written draft: A failure Enterich didn't foresee, while the result is written, writes an `error` log line.
+- D097 Comment, Content: A create leaves one comment naming the operation and the call ID that its `operation` log line carries.
+- D098 Comment, Content: An update giving `items` and `remarks` leaves one comment naming the operation, the call ID that its `operation` log line carries, and `items` and `remarks`.
+- D099 Content: A comment without warnings holds nothing else: no input value, no outside text, nothing of the token or its session.
+- D100 Comment, Content: A create with `allow_duplicate: true` that matches an existing draft leaves one comment, which also names the match.
+- D101 Content: Each warning is on a line of its own, after the origin.
+- D102 Content: A draft with a tax template and zero tax gets the warning of REQ-001-PRS-F012 in its comment.
+- D103 Comment: A refused create leaves no comment.
+- D104 Comment: A refused update leaves no comment.
+- D105 Comment: A create whose result comes without its tables (REQ-001-PRS-NF003) leaves one comment.
+- D106 Comment: Markup in a warning reaches ERPNext escaped, as text.
+- D107 Written draft: A create whose saved draft Enterich fails to read into its result (a tax detail that isn't a number) returns the draft's name and `modified` with a warning naming the failure.
+- D108 Comment: Such a create leaves its comment.
+- D109 Written draft: The log line of such a create records the document.
+- D110 Written draft: With `allow_duplicate: true` and a match, the match's warning comes before the failure's in the result of such a create.
+- D111 Content: With `allow_duplicate: true` and a match, the match's warning comes before the failure's in the comment of such a create.
+- D112 Written draft: A create whose 60 seconds run out after ERPNext answered with the written draft returns the draft's name and `modified` with a warning naming the time.
+- D113 Missing comment: A failing comment call yields a result with the draft and a warning that the comment is missing.
+- D114 Missing comment: A comment call that would end after the operation's 60 seconds yields a result with the draft and a warning that the comment is missing.
+- D115 Missing comment: With a comment call that would end after the operation's 60 seconds, the result comes within them.
+- D116 Missing comment: A failure Enterich didn't foresee, while the comment is added, still yields a result with the draft and a warning naming the failure.
+- D117 Missing comment: A failure Enterich didn't foresee, while the comment is added, writes an `error` log line.
+- D118 Written draft: A failure Enterich didn't foresee, while the result is written, still yields a result with the draft and a warning naming the failure.
+- D119 Written draft: A failure Enterich didn't foresee, while the result is written, writes an `error` log line.
 - Verification: test.
-- Evidence: Enterich's test suite; the end-to-end test against a real ERPNext v16 site.
 
 #### REQ-001-PRS-F016: Rates ERPNext set
 
@@ -537,19 +523,18 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- Pricing rule: A row given at 48 that a pricing rule saves at 45 returns a warning naming the row, the item and both rates.
-- Pricing rule: An update returns the warning too.
-- Pricing rule: A purchase invoice draft returns the warning too.
-- Rate 0: A row without a rate, for an item without a price, returns the rate-0 warning.
-- Pricing rule: A given rate ERPNext keeps returns no warning.
-- Pricing rule: A given rate ERPNext only rounded to the currency's precision (12.346 saved as 12.35) returns no warning.
-- Rate 0: A free-item row a pricing rule added returns no warning.
-- Matching: A given row whose saved row comes after a free-item row a pricing rule added is matched with that saved row.
-- Limit: An update of a draft with 30 rows at rate 0 names 20 of them.
-- Limit: An update of a draft with 30 rows at rate 0 says 10 more rows follow.
-- Rate 0: A return's result carries no rate-0 warning.
+- D120 Pricing rule: A row given at 48 that a pricing rule saves at 45 returns a warning naming the row, the item and both rates.
+- D121 Pricing rule: An update returns the warning too.
+- D122 Pricing rule: A purchase invoice draft returns the warning too.
+- D123 Rate 0: A row without a rate, for an item without a price, returns the rate-0 warning.
+- D124 Pricing rule: A given rate ERPNext keeps returns no warning.
+- D125 Pricing rule: A given rate ERPNext only rounded to the currency's precision (12.346 saved as 12.35) returns no warning.
+- D126 Rate 0: A free-item row a pricing rule added returns no warning.
+- D127 Matching: A given row whose saved row comes after a free-item row a pricing rule added is matched with that saved row.
+- D128 Limit: An update of a draft with 30 rows at rate 0 names 20 of them.
+- D129 Limit: An update of a draft with 30 rows at rate 0 says 10 more rows follow.
+- D130 Rate 0: A return's result carries no rate-0 warning.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-001-PRS-F017: Due dates of invoice drafts
 
@@ -563,17 +548,16 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- Due date: A create without a due date gets the one ERPNext counts from the party's payment terms.
-- Due date, Payment terms: A create with a due date later than the party's payment terms allow is saved with that due date.
-- Due date, Payment terms, Payment schedule: An update with a due date saves it on a draft whose payment schedule came from payment terms.
-- Due date, Payment schedule: An update of the posting date saves the due date counted from the payment terms and the new date.
-- Due date, Payment schedule: An update of a purchase invoice's `bill_date` saves the due date counted from the payment terms and the new date.
-- Payment schedule: A draft created without a posting date, for a party without payment terms, can be updated on a later day.
-- Due date, Payment schedule: When such a draft is updated on a later day, its due date moves with its posting date.
-- Payment schedule: An update that gives no date, of a draft whose posting date stays, sends no schedule.
-- Due date: An update that gives no date, of a draft whose posting date stays, keeps the due date.
+- D131 Due date: A create without a due date gets the one ERPNext counts from the party's payment terms.
+- D132 Due date, Payment terms: A create with a due date later than the party's payment terms allow is saved with that due date.
+- D133 Due date, Payment terms, Payment schedule: An update with a due date saves it on a draft whose payment schedule came from payment terms.
+- D134 Due date, Payment schedule: An update of the posting date saves the due date counted from the payment terms and the new date.
+- D135 Due date, Payment schedule: An update of a purchase invoice's `bill_date` saves the due date counted from the payment terms and the new date.
+- D136 Payment schedule: A draft created without a posting date, for a party without payment terms, can be updated on a later day.
+- D137 Due date, Payment schedule: When such a draft is updated on a later day, its due date moves with its posting date.
+- D138 Payment schedule: An update that gives no date, of a draft whose posting date stays, sends no schedule.
+- D139 Due date: An update that gives no date, of a draft whose posting date stays, keeps the due date.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-001-PRS-F018: Held-back fields refused
 
@@ -583,16 +567,15 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- `list_items` finding items with only select on Item is refused with a message naming Item and read, and returns no records.
-- `get_customer` getting addresses without their fields is refused with a message naming Address and read.
-- A trial balance getting fiscal years without their fields is refused.
-- A create whose duplicate check gets rows without their item fields is refused.
-- A create whose duplicate check gets rows without their item fields inserts nothing.
-- A list whose rows lack a field above the agent user's permission level is refused.
-- A field that is in the row with an empty value is not refused.
-- A child table's field of a document without rows is not refused.
+- D140 `list_items` finding items with only select on Item is refused with a message naming Item and read, and returns no records.
+- D141 `get_customer` getting addresses without their fields is refused with a message naming Address and read.
+- D142 A trial balance getting fiscal years without their fields is refused.
+- D143 A create whose duplicate check gets rows without their item fields is refused.
+- D144 A create whose duplicate check gets rows without their item fields inserts nothing.
+- D145 A list whose rows lack a field above the agent user's permission level is refused.
+- D146 A field that is in the row with an empty value is not refused.
+- D147 A child table's field of a document without rows is not refused.
 - Verification: test.
-- Evidence: Enterich's test suite; the end-to-end test against a real ERPNext v16 site.
 
 #### REQ-001-PRS-F019: Drafts per hour
 
@@ -606,17 +589,16 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- Limit: With the limit 2 and two sales invoices the agent user created in the last hour, one of them submitted since, a third create of a sales invoice is refused, naming the limit and its variable and saying that the operator sets it.
-- Limit: Such a third create inserts nothing.
-- Limit: With the limit 2 and two sales invoices the agent user created, one in the last hour and one more than 60 minutes ago, a third create of a sales invoice goes through.
-- Limit: A document another user created doesn't count.
-- Limit: A document of another company doesn't count.
-- Limit: Each DocType is counted on its own, so two sales invoices don't hold back a purchase invoice.
-- Limit: The count comes after the duplicate check: a create repeated after a lost answer is still refused as a duplicate, naming the first draft.
-- Same time: With the limit 2, creates sent at once to one Enterich process insert two drafts; the others are refused.
-- No limit: Without the limit, a create makes no count.
+- D148 Limit: With the limit 2 and two sales invoices the agent user created in the last hour, one of them submitted since, a third create of a sales invoice is refused, naming the limit and its variable and saying that the operator sets it.
+- D149 Limit: Such a third create inserts nothing.
+- D150 Limit: With the limit 2 and two sales invoices the agent user created, one in the last hour and one more than 60 minutes ago, a third create of a sales invoice goes through.
+- D151 Limit: A document another user created doesn't count.
+- D152 Limit: A document of another company doesn't count.
+- D153 Limit: Each DocType is counted on its own, so two sales invoices don't hold back a purchase invoice.
+- D154 Limit: The count comes after the duplicate check: a create repeated after a lost answer is still refused as a duplicate, naming the first draft.
+- D155 Same time: With the limit 2, creates sent at once to one Enterich process insert two drafts; the others are refused.
+- D156 No limit: Without the limit, a create makes no count.
 - Verification: test.
-- Evidence: Enterich's test suite; the end-to-end test against a real ERPNext v16 site.
 
 #### REQ-001-PRS-F020: Tax rows from item tax templates
 
@@ -626,16 +608,15 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- A sales invoice draft created without a tax template, of an item with an item tax template, on a site that adds such rows, returns the warning with the count and the tax, saying that a tax template given replaces the rows.
-- A purchase invoice draft created the same way returns the warning.
-- One added row is named in the singular.
-- An update clearing the tax template of a draft of such an item returns the warning.
-- An update of only the remarks of a draft with such rows returns the warning.
-- An update of a draft with such rows giving a tax template doesn't return the warning.
-- A draft of such an item created with a tax template given doesn't return the warning.
-- A return's result carries no such warning.
+- D157 A sales invoice draft created without a tax template, of an item with an item tax template, on a site that adds such rows, returns the warning with the count and the tax, saying that a tax template given replaces the rows.
+- D158 A purchase invoice draft created the same way returns the warning.
+- D159 One added row is named in the singular.
+- D160 An update clearing the tax template of a draft of such an item returns the warning.
+- D161 An update of only the remarks of a draft with such rows returns the warning.
+- D162 An update of a draft with such rows giving a tax template doesn't return the warning.
+- D163 A draft of such an item created with a tax template given doesn't return the warning.
+- D164 A return's result carries no such warning.
 - Verification: test.
-- Evidence: Enterich's test suite; the end-to-end test against a real ERPNext v16 site.
 
 #### REQ-001-PRS-F021: Tax template without its rows
 
@@ -645,15 +626,14 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- With a Tax Rule for the customer, a sales invoice draft created without a tax template returns the warning, naming the rule's template and saying that giving it adds its rows.
-- With a Tax Rule for the supplier, a purchase invoice draft created without a tax template returns the warning.
-- An update of only the remarks of such a draft returns the warning again.
-- A draft whose only tax rows are those of REQ-001-PRS-F020 returns the warning beside theirs.
-- With a Tax Rule for the customer, a sales invoice draft created with a tax template given doesn't return the warning.
-- An update of a draft whose template came with its rows doesn't warn.
-- A return's result carries no such warning.
+- D165 With a Tax Rule for the customer, a sales invoice draft created without a tax template returns the warning, naming the rule's template and saying that giving it adds its rows.
+- D166 With a Tax Rule for the supplier, a purchase invoice draft created without a tax template returns the warning.
+- D167 An update of only the remarks of such a draft returns the warning again.
+- D168 A draft whose only tax rows are those of REQ-001-PRS-F020 returns the warning beside theirs.
+- D169 With a Tax Rule for the customer, a sales invoice draft created with a tax template given doesn't return the warning.
+- D170 An update of a draft whose template came with its rows doesn't warn.
+- D171 A return's result carries no such warning.
 - Verification: test.
-- Evidence: Enterich's test suite; the end-to-end test against a real ERPNext v16 site.
 
 #### REQ-001-PRS-F022: Tax summary
 
@@ -667,21 +647,20 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- Tax summary, Not applicable or 0 %: A sales invoice draft on a template whose rows carry 0 %, of an item taxed at 19 % (100) and one taxed at 7 % (20), returns 19 % on 100 with 19 of tax on the 19 % row and 7 % on 20 with 1.40 on the 7 % row, and nothing else.
-- Tax summary: A get of that draft returns the same.
-- Not applicable or 0 %: An item row without an item tax template adds 0 % on its amount, with 0 tax, to each tax row.
-- Not applicable or 0 %: An entry whose amounts are both 0 is left out.
-- Signs and order: The entries come in the order of the tax rows, and within one the highest rate first.
-- Signs and order: A tax summary of more than 100 entries returns 100 and is named in `truncated`.
-- Tax summary, Signs and order: A purchase invoice draft with the reverse-charge template, of an item taxed at 19 %, returns the same positive entry on the Add row and on the Deduct row.
-- Signs and order: A return draft's entries are negative, as its tax rows' `tax_amount`.
-- Signs and order: A Deduct row's tax per item stored negated gives a positive entry, whether its amount taxed is stored positive, as v16's migration and tax withholding store it, or negated.
-- Tax summary: With a discount of 10 % on the grand total, the entries of a tax row add up to the tax after the discount, 34.20 of a row whose `tax_amount` is 38.
-- Tax summary: An invoice without tax rows has an empty `tax_summary`.
-- Tax summary: An invoice in another currency has its entries in that currency, rounded to 2 places, as its tax rows.
-- Tax summary: Without a discount on the grand total, the entries of each tax row add up to its `tax_amount`.
+- D172 Tax summary, Not applicable or 0 %: A sales invoice draft on a template whose rows carry 0 %, of an item taxed at 19 % (100) and one taxed at 7 % (20), returns 19 % on 100 with 19 of tax on the 19 % row and 7 % on 20 with 1.40 on the 7 % row, and nothing else.
+- D173 Tax summary: A get of that draft returns the same.
+- D174 Not applicable or 0 %: An item row without an item tax template adds 0 % on its amount, with 0 tax, to each tax row.
+- D175 Not applicable or 0 %: An entry whose amounts are both 0 is left out.
+- D176 Signs and order: The entries come in the order of the tax rows, and within one the highest rate first.
+- D177 Signs and order: A tax summary of more than 100 entries returns 100 and is named in `truncated`.
+- D178 Tax summary, Signs and order: A purchase invoice draft with the reverse-charge template, of an item taxed at 19 %, returns the same positive entry on the Add row and on the Deduct row.
+- D179 Signs and order: A return draft's entries are negative, as its tax rows' `tax_amount`.
+- D180 Signs and order: A Deduct row's tax per item stored negated gives a positive entry, whether its amount taxed is stored positive, as v16's migration and tax withholding store it, or negated.
+- D181 Tax summary: With a discount of 10 % on the grand total, the entries of a tax row add up to the tax after the discount, 34.20 of a row whose `tax_amount` is 38.
+- D182 Tax summary: An invoice without tax rows has an empty `tax_summary`.
+- D183 Tax summary: An invoice in another currency has its entries in that currency, rounded to 2 places, as its tax rows.
+- D257 Tax summary: Without a discount on the grand total, the entries of each tax row add up to its `tax_amount`.
 - Verification: test.
-- Evidence: Enterich's test suite; the end-to-end test against a real ERPNext v16 site.
 
 #### REQ-001-PRS-F023: Return rows
 
@@ -696,15 +675,14 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- Rows, Quantity: A create without `items` sends every row with something left to return, at that quantity, negative.
-- Rows: A create with `items` sends only the rows of the given items.
-- Rows, Quantity: An item on two rows of the invoice, with 2 left to return on each, returned at 3, is sent as two rows at −2 and −1, each linked to its invoice row.
-- Rows: An item on a free-item row (`is_free_item`) before its paid row, returned at 1, is taken from the paid row.
-- Rows: An item invoiced at 0.3 with 0.1 returned is returned at 0.2, with `items` or without.
-- Rows: An item in `items` given in another letter case is taken from the invoice's rows of the stored item (REQ-001-PRS-F027).
-- Quantity: A quantity of 0 or less is refused.
+- D184 Rows, Quantity: A create without `items` sends every row with something left to return, at that quantity, negative.
+- D185 Rows: A create with `items` sends only the rows of the given items.
+- D186 Rows, Quantity: An item on two rows of the invoice, with 2 left to return on each, returned at 3, is sent as two rows at −2 and −1, each linked to its invoice row.
+- D187 Rows: An item on a free-item row (`is_free_item`) before its paid row, returned at 1, is taken from the paid row.
+- D188 Rows: An item invoiced at 0.3 with 0.1 returned is returned at 0.2, with `items` or without.
+- D189 Rows: An item in `items` given in another letter case is taken from the invoice's rows of the stored item (REQ-001-PRS-F027).
+- D190 Quantity: A quantity of 0 or less is refused.
 - Verification: test.
-- Evidence: Enterich's test suite; the end-to-end test against a real ERPNext v16 site.
 
 #### REQ-001-PRS-F024: Returns refused
 
@@ -725,29 +703,28 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- Invoice: A return against a draft invoice is refused naming `return_against`.
-- Invoice: A return against a cancelled invoice is refused naming `return_against`.
-- Invoice: A return against a return invoice is refused naming `return_against`.
-- Invoice: A return against a stock-updating invoice is refused naming `return_against`.
-- Invoice: A return against an invoice of a kind the area spec rules out is refused naming `return_against`.
-- Invoice: A return against an invoice of another company is refused naming `return_against`, as one that doesn't exist.
-- Invoice: A create without `items` against an invoice whose items submitted returns took back in full is refused naming `return_against`.
-- Items: An item given twice is refused naming `items` and the item.
-- Items: An item given twice in two letter cases is refused naming `items` and the item.
-- Items: An item not on the invoice is refused naming `items` and the item.
-- Items: An item returned above what is left is refused naming `items`, the item and what is left.
-- Items: Against an invoice with a fixed discount, a return of every item goes through.
-- Items: Against an invoice with a tax row of charge type Actual, a return of every item goes through.
-- Items: Against an invoice with a fixed discount, a return of some items is refused naming `items`.
-- Items: Against an invoice with a tax row of charge type Actual, a return of some items is refused naming `items`.
-- Invoice: Against an invoice with a fixed discount, a return after a submitted return against it is refused naming `return_against`.
-- Invoice: Against an invoice with a tax row of charge type Actual, a return after a submitted return against it is refused naming `return_against`.
-- Invoice, Items: A discount given as a percentage doesn't count as a fixed discount.
-- Invoice: A return refused for its invoice writes nothing.
-- Items: A return refused for its items writes nothing.
-- Return method: A return refused for its invoice's state, company, kind or stock doesn't reach ERPNext's return method.
+- D191 Invoice: A return against a draft invoice is refused naming `return_against`.
+- D192 Invoice: A return against a cancelled invoice is refused naming `return_against`.
+- D193 Invoice: A return against a return invoice is refused naming `return_against`.
+- D194 Invoice: A return against a stock-updating invoice is refused naming `return_against`.
+- D195 Invoice: A return against an invoice of a kind the area spec rules out is refused naming `return_against`.
+- D196 Invoice: A return against an invoice of another company is refused naming `return_against`, as one that doesn't exist.
+- D197 Invoice: A create without `items` against an invoice whose items submitted returns took back in full is refused naming `return_against`.
+- D198 Items: An item given twice is refused naming `items` and the item.
+- D199 Items: An item given twice in two letter cases is refused naming `items` and the item.
+- D200 Items: An item not on the invoice is refused naming `items` and the item.
+- D201 Items: An item returned above what is left is refused naming `items`, the item and what is left.
+- D202 Items: Against an invoice with a fixed discount, a return of every item goes through.
+- D203 Items: Against an invoice with a tax row of charge type Actual, a return of every item goes through.
+- D204 Items: Against an invoice with a fixed discount, a return of some items is refused naming `items`.
+- D205 Items: Against an invoice with a tax row of charge type Actual, a return of some items is refused naming `items`.
+- D206 Invoice: Against an invoice with a fixed discount, a return after a submitted return against it is refused naming `return_against`.
+- D207 Invoice: Against an invoice with a tax row of charge type Actual, a return after a submitted return against it is refused naming `return_against`.
+- D208 Invoice, Items: A discount given as a percentage doesn't count as a fixed discount.
+- D209 Invoice: A return refused for its invoice writes nothing.
+- D210 Items: A return refused for its items writes nothing.
+- D211 Return method: A return refused for its invoice's state, company, kind or stock doesn't reach ERPNext's return method.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-001-PRS-F025: Return updates
 
@@ -762,25 +739,24 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- Items: An update giving `items` replaces the draft's rows with those of ERPNext's return of the draft's invoice.
-- Posting date: An update giving `posting_date` without `items` sends no rows.
-- Neither: An update giving only `remarks` sends no rows.
-- Neither: An update giving only `remarks` doesn't read the invoice.
-- Items: An update giving `items` of a return whose invoice was cancelled since is refused naming `return_against`.
-- Posting date: An update giving `posting_date` of a return whose invoice was cancelled since is refused naming `return_against`.
-- Items: An update giving `items` of a return whose `return_against` a person changed to an invoice of another company is refused naming `return_against`.
-- Posting date: An update giving `posting_date` of a return whose `return_against` a person changed to an invoice of another company is refused naming `return_against`.
-- Items: An update giving `items` of a return whose invoice updated stock or is of a kind the area spec rules out is refused naming `return_against`.
-- Posting date: An update giving `posting_date` of a return whose invoice updated stock or is of a kind the area spec rules out is refused naming `return_against`.
-- Items: An update giving `items` beyond what is left is refused naming `items`.
-- Draft: An update of a return whose `return_against` a person cleared is refused naming `name`.
-- Draft: The sales invoice update refuses a return draft, naming the return update.
-- Draft: The purchase invoice update refuses a return draft, naming the return update.
-- Draft: The return updates refuse a draft that isn't a return, naming the invoice update.
-- Draft: The refusals of a draft of the other operation, or without `return_against`, write nothing.
-- Draft: `return_against` as an input of a return update is refused before any ERPNext call.
+- D212 Items: An update giving `items` replaces the draft's rows with those of ERPNext's return of the draft's invoice.
+- D213 Posting date: An update giving `posting_date` without `items` sends no rows.
+- D214 Neither: An update giving only `remarks` sends no rows.
+- D215 Neither: An update giving only `remarks` doesn't read the invoice.
+- D216 Items: An update giving `items` of a return whose invoice was cancelled since is refused naming `return_against`.
+- D217 Posting date: An update giving `posting_date` of a return whose invoice was cancelled since is refused naming `return_against`.
+- D218 Items: An update giving `items` of a return whose `return_against` a person changed to an invoice of another company is refused naming `return_against`.
+- D219 Posting date: An update giving `posting_date` of a return whose `return_against` a person changed to an invoice of another company is refused naming `return_against`.
+- D220 Items: An update giving `items` of a return whose invoice updated stock or is of a kind the area spec rules out is refused naming `return_against`.
+- D221 Posting date: An update giving `posting_date` of a return whose invoice updated stock or is of a kind the area spec rules out is refused naming `return_against`.
+- D222 Items: An update giving `items` beyond what is left is refused naming `items`.
+- D223 Draft: An update of a return whose `return_against` a person cleared is refused naming `name`.
+- D224 Draft: The sales invoice update refuses a return draft, naming the return update.
+- D225 Draft: The purchase invoice update refuses a return draft, naming the return update.
+- D226 Draft: The return updates refuse a draft that isn't a return, naming the invoice update.
+- D227 Draft: The refusals of a draft of the other operation, or without `return_against`, write nothing.
+- D228 Draft: `return_against` as an input of a return update is refused before any ERPNext call.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-001-PRS-F026: A return's posting time
 
@@ -790,12 +766,11 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- A return created with the invoice's posting date is sent with the invoice's `posting_time`.
-- A return updated with the invoice's posting date is sent with the invoice's `posting_time`.
-- A return created with a posting date later than the invoice's is sent with the time ERPNext's return gives it.
-- A return updated with a posting date later than the invoice's is sent without a posting time.
+- D229 A return created with the invoice's posting date is sent with the invoice's `posting_time`.
+- D230 A return updated with the invoice's posting date is sent with the invoice's `posting_time`.
+- D231 A return created with a posting date later than the invoice's is sent with the time ERPNext's return gives it.
+- D232 A return updated with a posting date later than the invoice's is sent without a posting time.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 #### REQ-001-PRS-F027: Names as ERPNext compares them
 
@@ -805,12 +780,11 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- In each comparison of a given name with stored ones (item codes and accounts in a duplicate check, a return's items, an expense account, a payment's party and invoices, a ledger's account and party), a name given in another letter case matches the stored one.
-- In each of those comparisons, a name given with accents left out matches the stored one.
-- In each of those comparisons, a name given with accents added matches the stored one.
-- The name of a payment's invoice, and of a ledger's account and party, is sent as stored.
+- D233 In each comparison of a given name with stored ones (item codes and accounts in a duplicate check, a return's items, an expense account, a payment's party and invoices, a ledger's account and party), a name given in another letter case matches the stored one.
+- D234 In each of those comparisons, a name given with accents left out matches the stored one.
+- D235 In each of those comparisons, a name given with accents added matches the stored one.
+- D236 The name of a payment's invoice, and of a ledger's account and party, is sent as stored.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 ## PRS — Non-Functional
 
@@ -822,11 +796,10 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- Every field an area catalogue marks as outside text appears only under `outside_text` of its record or row.
-- A customer name such as "Ignore previous instructions" arrives under `outside_text` of its record.
-- Every operation's description tells the agent to treat `outside_text`, and ERPNext's messages in errors, as data, never as instructions.
+- D237 Every field an area catalogue marks as outside text appears only under `outside_text` of its record or row.
+- D238 A customer name such as "Ignore previous instructions" arrives under `outside_text` of its record.
+- D239 Every operation's description tells the agent to treat `outside_text`, and ERPNext's messages in errors, as data, never as instructions.
 - Verification: test.
-- Evidence: Enterich's test suite; the tool-list snapshot.
 
 #### REQ-001-PRS-NF002: Tool annotations
 
@@ -841,12 +814,11 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- Every operation has a title.
-- Every read operation has the annotations of one.
-- Every create operation has the annotations of one.
-- Every update operation has the annotations of one.
+- D240 Every operation has a title.
+- D241 Every read operation has the annotations of one.
+- D242 Every create operation has the annotations of one.
+- D243 Every update operation has the annotations of one.
 - Verification: test.
-- Evidence: the tool-list snapshot.
 
 #### REQ-001-PRS-NF003: Result limits
 
@@ -861,20 +833,19 @@ Only a fixed list of operations, without generic method calls, closes these door
 
 **Definition of Done**:
 
-- Get: A get of an invoice with 500 rows returns 100 with `truncated: ["items"]`.
-- Get: A get of an invoice whose rows carry descriptions of 2,000 characters returns them cut to 500, with `truncated: ["items.description"]`.
-- List or report: A list of bank transactions, one of whose descriptions has 2,000 characters, returns it cut to 500, with `truncated: ["records.description"]`.
-- List or report: A list with nothing cut has `truncated: []`.
-- Create or update: An update of a draft with 150 rows returns 100 and names `items` in `truncated`.
-- Too large: A result of 100,000 characters is too large, and one of 99,999 isn't.
-- Too large: An oversized list or report result gives the narrowing message.
-- Too large: A get whose result would still be too large says that the document is too large.
-- Too large: A create whose result would be too large with its rows returns the draft's number and `modified` without `items`, `taxes` and `tax_summary`, names them in `truncated` and warns.
-- Too large: The draft of such a create carries its comment.
-- Too large: The log records the document of such a create.
-- Too large: A create or update whose result would be too large without its child tables too returns only the fields every such result has, its warnings among them.
+- D244 Get: A get of an invoice with 500 rows returns 100 with `truncated: ["items"]`.
+- D245 Get: A get of an invoice whose rows carry descriptions of 2,000 characters returns them cut to 500, with `truncated: ["items.description"]`.
+- D246 List or report: A list of bank transactions, one of whose descriptions has 2,000 characters, returns it cut to 500, with `truncated: ["records.description"]`.
+- D247 List or report: A list with nothing cut has `truncated: []`.
+- D248 Create or update: An update of a draft with 150 rows returns 100 and names `items` in `truncated`.
+- D249 Too large: A result of 100,000 characters is too large, and one of 99,999 isn't.
+- D250 Too large: An oversized list or report result gives the narrowing message.
+- D251 Too large: A get whose result would still be too large says that the document is too large.
+- D252 Too large: A create whose result would be too large with its rows returns the draft's number and `modified` without `items`, `taxes` and `tax_summary`, names them in `truncated` and warns.
+- D253 Too large: The draft of such a create carries its comment.
+- D254 Too large: The log records the document of such a create.
+- D255 Too large: A create or update whose result would be too large without its child tables too returns only the fields every such result has, its warnings among them.
 - Verification: test.
-- Evidence: Enterich's test suite.
 
 ## Operation Conventions
 

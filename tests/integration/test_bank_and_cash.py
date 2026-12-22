@@ -121,6 +121,7 @@ def erp(erpnext: FakeErpnext) -> FakeErpnext:
 # list_bank_accounts (REQ-007-PRS-F001)
 
 
+# REQ-001-D001, REQ-001-D045
 # REQ-007-D001, REQ-007-D003, REQ-007-D004
 def test_list_bank_accounts_sends_exactly_the_catalogued_call(
     mcp: Session, erp: FakeErpnext
@@ -174,6 +175,7 @@ def test_disabled_bank_accounts_only_when_asked_for(mcp: Session, erp: FakeErpne
 # list_bank_transactions, get_bank_transaction (REQ-007-PRS-F002)
 
 
+# REQ-001-D001, REQ-001-D045
 # REQ-007-D006, REQ-007-D008
 @pytest.mark.parametrize(
     ("state", "filters"),
@@ -235,6 +237,7 @@ def test_each_state_returns_its_transactions(
     assert [r["name"] for r in result["records"]] == names
 
 
+# REQ-001-D237
 # REQ-007-D007
 def test_list_bank_transactions_returns_the_banks_texts_as_outside_text(mcp: Session) -> None:
     [record] = mcp.call("list_bank_transactions").data["records"]
@@ -261,6 +264,7 @@ def test_list_bank_transactions_returns_the_banks_texts_as_outside_text(mcp: Ses
     }
 
 
+# REQ-001-D246
 def test_a_lists_long_texts_are_cut_to_500(mcp: Session, erp: FakeErpnext) -> None:
     """REQ-001-PRS-NF003: a bank's text can't fill the list."""
     erp.add(
@@ -272,10 +276,12 @@ def test_a_lists_long_texts_are_cut_to_500(mcp: Session, erp: FakeErpnext) -> No
     assert result["truncated"] == ["records.description"]
 
 
+# REQ-001-D247
 def test_a_list_with_nothing_cut_names_nothing(mcp: Session) -> None:
     assert mcp.call("list_bank_transactions").data["truncated"] == []
 
 
+# REQ-001-D091, REQ-001-D237
 # REQ-007-D014
 def test_get_bank_transaction_returns_its_allocations(mcp: Session) -> None:
     result = mcp.call("get_bank_transaction", {"name": TRANSACTION}).data
@@ -328,6 +334,7 @@ def test_get_bank_transaction_cuts_its_allocations_at_100(mcp: Session, erp: Fak
     assert result["truncated"] == ["payment_entries"]
 
 
+# REQ-001-D046
 def test_another_companys_bank_transaction_answers_as_unknown(mcp: Session) -> None:
     other = mcp.call("get_bank_transaction", {"name": "ACC-BTN-2026-00005"})
     unknown = mcp.call("get_bank_transaction", {"name": "ACC-BTN-2026-09999"})
@@ -358,6 +365,7 @@ def test_a_bank_transaction_list_breaking_a_rule_is_refused(
 # list_payment_entries, get_payment_entry (REQ-007-PRS-F003)
 
 
+# REQ-001-D001, REQ-001-D045, REQ-001-D094
 # REQ-007-D015, REQ-007-D017, REQ-007-D018, REQ-007-D019, REQ-007-D020, REQ-007-D021
 @pytest.mark.parametrize(("state", "docstatus"), [("draft", 0), ("submitted", 1), ("cancelled", 2)])
 def test_list_payment_entries_sends_exactly_the_catalogued_call(
@@ -392,6 +400,7 @@ def test_list_payment_entries_sends_exactly_the_catalogued_call(
     assert (call.param("limit_start"), call.param("limit_page_length")) == ("5", "6")
 
 
+# REQ-001-D237
 # REQ-007-D016
 def test_list_payment_entries_without_inputs_filters_by_company_only(
     mcp: Session, erp: FakeErpnext
@@ -440,6 +449,7 @@ def test_a_payment_entry_list_breaking_a_rule_is_refused(
     assert erp.received == []
 
 
+# REQ-001-D091, REQ-001-D237
 # REQ-007-D023
 def test_get_payment_entry_returns_its_references(mcp: Session) -> None:
     result = mcp.call("get_payment_entry", {"name": PAYMENT}).data
@@ -488,6 +498,7 @@ def test_get_payment_entry_cuts_its_references_at_100(mcp: Session, erp: FakeErp
     assert result["truncated"] == ["references"]
 
 
+# REQ-001-D046
 def test_another_companys_payment_entry_answers_as_unknown(mcp: Session) -> None:
     other = mcp.call("get_payment_entry", {"name": "ACC-PAY-2026-00002"})
     unknown = mcp.call("get_payment_entry", {"name": "ACC-PAY-2026-09999"})

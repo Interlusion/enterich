@@ -100,6 +100,7 @@ def report_call(erp: FakeErpnext, name: str) -> Received:
 # list_accounts, list_cost_centers (REQ-006-PRS-F001)
 
 
+# REQ-001-D001, REQ-001-D045
 # REQ-006-D001, REQ-006-D003, REQ-006-D004, REQ-006-D005
 def test_list_accounts_sends_exactly_the_catalogued_call(mcp: Session, erp: FakeErpnext) -> None:
     mcp.call("list_accounts", {"search": "1200", "root_type": "Asset", "limit": 5, "offset": 5})
@@ -149,6 +150,7 @@ def test_each_flag_adds_only_its_accounts(mcp: Session, argument: str, added: st
     assert [r["name"] for r in result["records"]] == sorted([BANK, added])
 
 
+# REQ-001-D092
 def test_groups_and_disabled_accounts_only_when_asked_for(mcp: Session, erp: FakeErpnext) -> None:
     result = mcp.call("list_accounts", {"include_groups": True, "include_disabled": True}).data
     assert erp.received[0].param("filters") == [["company", "=", COMPANY]]
@@ -163,6 +165,7 @@ def test_groups_and_disabled_accounts_only_when_asked_for(mcp: Session, erp: Fak
     assert flags == [(True, False), (False, False), (False, True)]
 
 
+# REQ-001-D001, REQ-001-D045
 # REQ-006-D009, REQ-006-D010
 def test_list_cost_centers_sends_exactly_the_catalogued_call(
     mcp: Session, erp: FakeErpnext
@@ -221,6 +224,7 @@ def test_groups_and_disabled_cost_centers_only_when_asked_for(
 # list_journal_entries, get_journal_entry (REQ-006-PRS-F002)
 
 
+# REQ-001-D001, REQ-001-D045, REQ-001-D094
 # REQ-006-D014
 @pytest.mark.parametrize(("state", "docstatus"), [("draft", 0), ("submitted", 1), ("cancelled", 2)])
 def test_list_journal_entries_sends_exactly_the_catalogued_call(
@@ -251,6 +255,7 @@ def test_list_journal_entries_sends_exactly_the_catalogued_call(
     assert (call.param("limit_start"), call.param("limit_page_length")) == ("5", "6")
 
 
+# REQ-001-D237
 # REQ-006-D015
 def test_list_journal_entries_returns_the_remark_as_outside_text(mcp: Session) -> None:
     result = mcp.call("list_journal_entries").data
@@ -279,6 +284,7 @@ def test_every_v16_voucher_type_is_accepted_and_no_other(mcp: Session, erp: Fake
     assert erp.received == []
 
 
+# REQ-001-D091, REQ-001-D237
 # REQ-006-D016
 def test_get_journal_entry_returns_rows_with_outside_text_apart(mcp: Session) -> None:
     result = mcp.call("get_journal_entry", {"name": "ACC-JV-2026-00001"}).data
@@ -324,6 +330,7 @@ def test_get_journal_entry_returns_rows_with_outside_text_apart(mcp: Session) ->
     }
 
 
+# REQ-001-D046
 def test_another_companys_journal_entry_answers_as_unknown(mcp: Session) -> None:
     other = mcp.call("get_journal_entry", {"name": "ACC-JV-2026-00002"})
     unknown = mcp.call("get_journal_entry", {"name": "ACC-JV-2026-09999"})
@@ -335,6 +342,7 @@ def test_another_companys_journal_entry_answers_as_unknown(mcp: Session) -> None
 # report_general_ledger (REQ-006-PRS-F003)
 
 
+# REQ-001-D001, REQ-001-D045
 # REQ-006-D018
 def test_the_ledger_call_carries_exactly_the_fixed_filters(mcp: Session, erp: FakeErpnext) -> None:
     mcp.call("report_general_ledger", {"from_date": "2026-10-01", "to_date": "2026-10-31"})
@@ -376,6 +384,7 @@ def test_the_ledger_call_carries_the_given_inputs_as_lists(mcp: Session, erp: Fa
     }
 
 
+# REQ-001-D236
 def test_the_ledger_call_carries_the_stored_names_of_an_account_and_a_party_given_otherwise(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -418,6 +427,7 @@ def test_a_party_type_alone_filters_the_ledger_without_a_lookup(
 
 
 # REQ-006-D019, REQ-006-D023, REQ-006-D027, REQ-006-D028, REQ-006-D029, REQ-006-D032
+# REQ-001-D237
 def test_with_an_account_the_ledger_has_opening_balance_and_closing(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -629,6 +639,7 @@ def balances() -> list[dict[str, Any]]:
     return [*rows, {}, balance_total(rows)]
 
 
+# REQ-001-D001, REQ-001-D045
 # REQ-006-D040, REQ-006-D043
 def test_the_trial_balance_finds_the_fiscal_year_and_sends_the_desk_defaults(
     mcp: Session, erp: FakeErpnext
@@ -812,6 +823,7 @@ def test_the_companys_year_wins_even_when_it_starts_earlier(mcp: Session, erp: F
     assert result["fiscal_year"] == "FY-EX"
 
 
+# REQ-001-D142
 def test_a_fiscal_year_list_without_its_fields_is_refused(mcp: Session, erp: FakeErpnext) -> None:
     # REQ-001-PRS-F018: with select only, ERPNext lists a year without its non-search fields
     erp.select_only.add("Fiscal Year")

@@ -31,6 +31,7 @@ def every_operation_called(request: pytest.FixtureRequest) -> Iterator[None]:
     `Session`, the client that never confirms anything (REQ-001-PRS-F013)."""
     yield
     if whole_suite(request.session):
+        # REQ-001-D082
         assert set(tools.names()) - CALLED == set()
 
 
@@ -53,6 +54,7 @@ def erpnext() -> Iterator[FakeErpnext]:
         assert received.headers["host"] == settings().erpnext_host
         assert received.headers["accept-language"] == "en"
         assert "cookie" not in received.headers
+    # REQ-001-D039, REQ-001-D040, REQ-001-D041, REQ-001-D042, REQ-001-D043
     assert fake.doors == []
     for comment in fake.comments:
         assert comment["reference_name"] in fake.docs.get(comment["reference_doctype"], {})

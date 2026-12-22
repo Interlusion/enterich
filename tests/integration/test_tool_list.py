@@ -30,6 +30,7 @@ class ToolsJson(JSONSnapshotExtension):
         return "tools"
 
 
+# REQ-001-D036
 def test_the_tool_list_matches_the_snapshot(
     jwks: FakeJwks, signer: Signer, erpnext: FakeErpnext, snapshot: SnapshotAssertion
 ) -> None:
@@ -46,6 +47,7 @@ WITH_TAX_ROWS = {
 } | {"get_sales_invoice", "get_purchase_invoice"}
 
 
+# REQ-001-D258
 def test_each_tool_with_tax_rows_says_what_their_rate_is(
     jwks: FakeJwks, signer: Signer, erpnext: FakeErpnext
 ) -> None:
@@ -63,6 +65,7 @@ def test_each_tool_with_tax_rows_says_what_their_rate_is(
             assert "`category` Valuation" in listed[name], name
 
 
+# REQ-001-D259
 def test_invoice_creates_say_to_give_a_tax_template(
     jwks: FakeJwks, signer: Signer, erpnext: FakeErpnext
 ) -> None:
@@ -106,6 +109,7 @@ def offered(schema: dict[str, Any], defs: dict[str, Any]) -> list[Any]:
     return schema.get("enum", [])
 
 
+# REQ-001-D038
 def test_no_input_takes_a_doctype_report_method_field_list_filter_or_path(
     jwks: FakeJwks, signer: Signer, erpnext: FakeErpnext
 ) -> None:

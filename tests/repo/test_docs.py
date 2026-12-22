@@ -44,6 +44,7 @@ def catalogue() -> dict[str, tuple[set[str], set[str]]]:
     return found
 
 
+# REQ-001-D256
 def test_each_operations_inputs_in_its_catalogue_are_its_published_schemas() -> None:
     published: list[dict[str, Any]] = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     listed = catalogue()

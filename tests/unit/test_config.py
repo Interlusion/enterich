@@ -164,9 +164,12 @@ NO_OPERATION = "must name at least one operation; unset, all are offered"
         # REQ-002-D071
         ("TIMEZONE", "Europe/Nowhere", IANA),
         # REQ-002-D072
+        # REQ-001-D076
         ("TOOLS", "list_items,drop_database", "unknown operations: drop_database"),
         # REQ-002-D073
+        # REQ-001-D077
         ("TOOLS", "", NO_OPERATION),
+        # REQ-001-D078
         ("TOOLS", " , ", NO_OPERATION),
         # REQ-002-D076
         ("PORT", "0", "must be from 1 to 65535"),

@@ -34,6 +34,7 @@ CHANGES = {
 }
 
 
+# REQ-001-D001
 @pytest.mark.parametrize(
     ("tool", "doc"),
     [
@@ -54,6 +55,7 @@ def test_a_get_of_a_document_asks_erpnext_for_it_alone(
     assert call.params == {"doctype": doc["doctype"], "name": doc["name"]}
 
 
+# REQ-001-D260
 @pytest.mark.parametrize(
     ("tool", "report"),
     [
@@ -75,6 +77,7 @@ def test_a_report_erpnext_would_prepare_is_refused_without_waiting(
     [_] = [r for r in erp.received if r.path == "/api/method/frappe.desk.query_report.run"]
 
 
+# REQ-001-D087
 @pytest.mark.parametrize("tool", SEARCHED)
 def test_a_search_takes_its_wildcards_literally(mcp: Session, erp: FakeErpnext, tool: str) -> None:
     assert not mcp.call(tool, {"search": "50%"}).error
@@ -84,6 +87,7 @@ def test_a_search_takes_its_wildcards_literally(mcp: Session, erp: FakeErpnext, 
     assert set(patterns) == {"%50\\%%"}
 
 
+# REQ-001-D089
 @pytest.mark.parametrize("tool", PAGED)
 def test_every_list_and_report_carries_the_fields_of_one(
     mcp: Session, erp: FakeErpnext, tool: str
@@ -103,6 +107,7 @@ def test_every_list_and_report_carries_the_fields_of_one(
     )
 
 
+# REQ-001-D022
 @pytest.mark.parametrize("tool", UPDATES)
 def test_an_update_without_modified_is_refused(mcp: Session, erp: FakeErpnext, tool: str) -> None:
     change = {CHANGES.get(tool, "remarks"): "Changed"}
@@ -112,6 +117,7 @@ def test_an_update_without_modified_is_refused(mcp: Session, erp: FakeErpnext, t
     assert erp.received == []
 
 
+# REQ-001-D240, REQ-001-D241, REQ-001-D242, REQ-001-D243
 def test_every_operation_has_a_title_and_the_annotations_of_its_kind(mcp: Session) -> None:
     writes = {"create": (False, False), "update": (True, True)}  # destructive, idempotent
     kinds = {op.name: op.kind for op in tools.operations()}
@@ -132,6 +138,7 @@ def test_every_operation_has_a_title_and_the_annotations_of_its_kind(mcp: Sessio
             }, name
 
 
+# REQ-001-D096
 def test_every_create_says_to_list_the_drafts_after_an_error(mcp: Session) -> None:
     creates = [t for t in mcp.tools() if t["name"].startswith("create_")]
     assert len(creates) == len([op for op in tools.operations() if op.kind == "create"])

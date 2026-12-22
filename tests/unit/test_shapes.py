@@ -68,6 +68,7 @@ def test_names_with_url_characters_stay_as_they_are(value: str) -> None:
     assert names.validate_python(value) == value
 
 
+# REQ-001-D087
 @pytest.mark.parametrize(
     ("search", "pattern"),
     [
@@ -81,6 +82,7 @@ def test_search_is_a_literal_substring(search: str, pattern: str) -> None:
     assert like_pattern(search) == pattern
 
 
+# REQ-001-D085
 def test_quantities_allow_3_decimal_places_and_no_more() -> None:
     quantities = TypeAdapter(Quantity)
     assert quantities.validate_python("1.123") == Decimal("1.123")
@@ -203,6 +205,7 @@ def test_a_page_has_more_only_beyond_its_limit() -> None:
     assert (beyond["count"], beyond["has_more"]) == (2, True)
 
 
+# REQ-001-D249
 def test_a_result_stays_under_100000_characters() -> None:
     """REQ-001-PRS-NF003: a result of exactly 100,000 characters is already too large."""
     frame = len('{"a": ""}')

@@ -131,6 +131,7 @@ def update(mcp: Session, name: str = DRAFT, modified: str = MODIFIED, **argument
 # create_draft_payment_entry (REQ-007-PRS-F004)
 
 
+# REQ-001-D004, REQ-001-D044
 # REQ-007-D024, REQ-007-D025, REQ-007-D026, REQ-007-D027
 def test_a_receipt_sends_exactly_the_catalogued_body(mcp: Session, erp: FakeErpnext) -> None:
     result = create(
@@ -213,7 +214,9 @@ def test_the_reference_date_defaults_to_the_posting_date(mcp: Session, erp: Fake
     assert post.body["reference_date"] == "2026-10-20"
 
 
+# REQ-001-D010
 # REQ-007-D085
+# REQ-001-D237
 def test_a_create_returns_the_draft(mcp: Session, erp: FakeErpnext) -> None:
     result = create(mcp, paid_amount=119, references=PAID).data
     name = result["name"]
@@ -403,6 +406,7 @@ def test_an_invoice_without_its_accents_takes_a_payment(mcp: Session, erp: FakeE
     assert [r["reference_name"] for r in post.body["references"]] == ["GESCHÄFT-2026-1"]
 
 
+# REQ-001-D236
 # REQ-007-D065
 def test_an_update_sends_the_references_stored_names(mcp: Session, erp: FakeErpnext) -> None:
     # REQ-001-PRS-F027: an update's references go out as stored, as a create's do
@@ -535,6 +539,7 @@ def test_a_drafts_bank_reference_is_refused(mcp: Session, erp: FakeErpnext) -> N
     assert result.text == BY_REFERENCE.refusal(DRAFT)
 
 
+# REQ-001-D026, REQ-001-D027
 def test_a_create_sent_again_is_refused_naming_the_first_draft(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -545,6 +550,7 @@ def test_a_create_sent_again_is_refused_naming_the_first_draft(
     assert len(erp.writes(PATH)) == 1
 
 
+# REQ-001-D029
 @pytest.mark.parametrize(
     "arguments",
     [
@@ -581,6 +587,7 @@ def test_a_reference_of_another_party_type_or_company_goes_through(
     assert result.data["warnings"] == []
 
 
+# REQ-001-D030, REQ-001-D031
 def test_allow_duplicate_warns(mcp: Session, erp: FakeErpnext) -> None:
     result = create(mcp, reference_no="TX-4711", allow_duplicate=True).data
     assert result["warnings"] == [BY_REFERENCE.warning("ACC-PAY-2026-00001")]
@@ -636,6 +643,7 @@ def test_two_currencies_warn(mcp: Session, erp: FakeErpnext, party: dict[str, st
 # update_draft_payment_entry
 
 
+# REQ-001-D016
 # REQ-007-D048, REQ-007-D049, REQ-007-D050
 def test_an_update_sends_exactly_the_catalogued_body(mcp: Session, erp: FakeErpnext) -> None:
     result = update(
@@ -841,6 +849,7 @@ def test_an_update_refuses_what_it_doesnt_take(
     assert erp.received == []
 
 
+# REQ-001-D018, REQ-001-D019, REQ-001-D020
 # REQ-007-D040, REQ-007-D041, REQ-007-D042, REQ-007-D043, REQ-007-D044, REQ-007-D045, REQ-007-D046
 @pytest.mark.parametrize(
     "kind",
@@ -873,6 +882,7 @@ def test_another_kind_of_payment_is_refused_naming_the_ones_enterich_changes(
     assert erp.writes() == []
 
 
+# REQ-001-D013, REQ-001-D021, REQ-001-D047
 # REQ-007-D047
 @pytest.mark.parametrize("payment_type", ["Receive", "Pay"])  # one Enterich changes, one not
 def test_another_companys_payment_entry_answers_as_unknown(
@@ -888,6 +898,7 @@ def test_another_companys_payment_entry_answers_as_unknown(
     assert erp.writes() == []
 
 
+# REQ-001-D014
 def test_a_draft_another_user_created_isnt_updated(mcp: Session, erp: FakeErpnext) -> None:
     erp.docs["Payment Entry"][DRAFT]["owner"] = "bookkeeper@example.com"
     result = update(mcp, reference_no="TX-4801")
@@ -896,6 +907,7 @@ def test_a_draft_another_user_created_isnt_updated(mcp: Session, erp: FakeErpnex
     assert erp.writes() == []
 
 
+# REQ-001-D023, REQ-001-D024
 def test_a_stale_update_changes_nothing(mcp: Session, erp: FakeErpnext) -> None:
     result = update(mcp, modified="2026-10-28 10:00:00.000000", reference_no="TX-4801")
     assert result.error
@@ -989,6 +1001,7 @@ def test_an_update_warns_of_two_currencies(mcp: Session, erp: FakeErpnext) -> No
 # Drafts per hour (REQ-001-PRS-F019)
 
 
+# REQ-001-D153
 def test_the_limit_counts_payment_entries_on_their_own(limited: Session, erp: FakeErpnext) -> None:
     for number in range(DRAFTS_PER_HOUR):
         name = f"ACC-SINV-2026-{30 + number:05d}"
