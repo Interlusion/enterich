@@ -25,7 +25,8 @@ Start at `docs/README.md`. The specs in `docs/specs/` are the contract: a new op
 - **Tests first** where a spec's Definition of Done describes the behaviour: write the failing test from it, run it red, then write the code. Commit the tests before the code (`test:` then `feat:`). Infrastructure (image, CI) and trying out a library's behaviour are exceptions; turn what you learn into a test afterwards.
 - For any operation, read REQ-001 (`docs/specs/req-001-core.md`) and the operation's area spec; REQ-001's Requirement Rules say how they relate. For access, configuration, logging or limits, read REQ-002 (`docs/specs/req-002-service.md`); the operations offered, the drafts per hour and the limits on results are REQ-001's.
 - Which area an operation belongs to follows the rule and map in `docs/specs/README.md`, not judgement.
-- Write requirement IDs in full, as the specs index says (`REQ-004-PRS-F005`, not `PRS-F005`).
+- Write requirement IDs in full, as the specs index says (`REQ-004-PRS-F005`, not `PRS-F005`), each by name, never as a range.
+- In a spec with case keys, a test names the cases of the Definitions of Done it proves by their keys, in a comment above it (`# REQ-004-D001`), and the spec names no test ([specs index](docs/specs/README.md#ids)).
 - For a release, follow the releasing guide (`docs/guides/releasing.md`), its section for agents included.
 
 ## Conventions

@@ -1,6 +1,6 @@
 """Record to report against the seeded site: accounts, cost centres, journal entries, and
 the General Ledger and Trial Balance with the catalogues' filters and columns
-(REQ-006-PRS-F001 to REQ-006-PRS-F004)."""
+(REQ-006-PRS-F001, REQ-006-PRS-F002, REQ-006-PRS-F003 and REQ-006-PRS-F004)."""
 
 from decimal import Decimal
 

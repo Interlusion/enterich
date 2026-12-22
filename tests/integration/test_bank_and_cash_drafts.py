@@ -1,8 +1,8 @@
-"""Payment entry drafts (REQ-007-PRS-F004 to REQ-007-PRS-F007). REQ-001's draft rules are
-tested through the sales drafts; these tests show the payment's bodies, its bank account,
-its rules on references and amounts, its duplicate match by the bank's reference, its
-warnings, and that the limit of drafts per hour counts payment entries on their own
-(REQ-001-PRS-F019)."""
+"""Payment entry drafts (REQ-007-PRS-F004, REQ-007-PRS-F005, REQ-007-PRS-F006,
+REQ-007-PRS-F007). REQ-001's draft rules are tested through the sales drafts; these tests
+show the payment's bodies, its bank account, its rules on references and amounts, its
+duplicate match by the bank's reference, its warnings, and that the limit of drafts per
+hour counts payment entries on their own (REQ-001-PRS-F019)."""
 
 from typing import Any
 

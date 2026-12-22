@@ -73,6 +73,22 @@ def test_every_requirement_id_the_docs_cite_is_in_a_spec() -> None:
     assert unknown == []
 
 
+RANGE = re.compile(
+    rf"(?:{inventory.ID.pattern})\s+(?:to|through|until)\s+(?:{inventory.ID.pattern})"
+)
+
+
+def test_requirement_ids_are_cited_by_name_never_as_a_range() -> None:
+    """So that a search for an ID finds every mention (the specs index, IDs)."""
+    code = [p for part in ("src", "tests") for p in (ROOT / part).rglob("*.py")]
+    ranges = [
+        f"{path.relative_to(ROOT)}: {' '.join(found.split())}"
+        for path in [*cited_docs(), *sorted(code)]
+        for found in RANGE.findall(path.read_text(encoding="utf-8"))
+    ]
+    assert ranges == []
+
+
 def variables() -> list[tuple[str, bool, str]]:
     rows = [VARIABLE_ROW.match(line) for line in GUIDE.read_text(encoding="utf-8").splitlines()]
     return [(r.group(1), r.group(2) == "yes", r.group(3).strip()) for r in rows if r]

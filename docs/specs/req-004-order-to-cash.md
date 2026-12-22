@@ -4,7 +4,7 @@
 | :- | :- |
 | **Status** | Baselined |
 | **Version** | 1.0 |
-| **Date** | 2026-10-27 |
+| **Date** | 2026-12-22 |
 | **Author** | loxy (drafted with Claude) |
 
 ## Intended Use
@@ -131,7 +131,7 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 #### REQ-004-PRS-F007: Sales return drafts
 
-**Description**: Enterich SHALL offer `create_draft_sales_return` and `update_draft_sales_return` as the catalogue below defines them, following REQ-001-PRS-F023 to REQ-001-PRS-F026, and SHALL refuse, as an invoice of a kind REQ-001-PRS-F024 lets this spec rule out, a return against a POS invoice.
+**Description**: Enterich SHALL offer `create_draft_sales_return` and `update_draft_sales_return` as the catalogue below defines them, following REQ-001-PRS-F023, REQ-001-PRS-F024, REQ-001-PRS-F025 and REQ-001-PRS-F026, and SHALL refuse, as an invoice of a kind REQ-001-PRS-F024 lets this spec rule out, a return against a POS invoice.
 
 **Related URS**: REQ-004-URS-F003
 
@@ -187,7 +187,7 @@ Customer names are not in report rows; `get_customer` gives them.
 | `create_draft_sales_return` | **`return_against`**; `items` (1–20) \[**`item_code`**, **`qty`**\]; `posting_date` (default today, sent either way); `remarks`; `allow_duplicate` | ERPNext's return of `return_against` (`make_sales_return`), without `name`, `owner` and the fields starting with `__`, in its rows too; with `items`, only the rows of the given items, at the given quantities; `posting_date`, `set_posting_time` 1, and the invoice's `posting_time` when `posting_date` is the invoice's; `remarks` when given; `company`; `docstatus` 0 |
 | `update_draft_sales_return` | **`name`**, **`modified`**; at least one of `items`, `posting_date`, `remarks` | `items` as for create, from ERPNext's return of the draft's `return_against`; `posting_date` with `set_posting_time` 1, and `posting_time` as for create; `remarks`; `modified` |
 
-- REQ-001's [Returns](req-001-core.md#returns) conventions apply, and REQ-001-PRS-F023 to REQ-001-PRS-F026; ERPNext's return of a sales invoice is `make_sales_return`.
+- REQ-001's [Returns](req-001-core.md#returns) conventions apply, and REQ-001-PRS-F023, REQ-001-PRS-F024, REQ-001-PRS-F025 and REQ-001-PRS-F026; ERPNext's return of a sales invoice is `make_sales_return`.
 - Clearable on update: `remarks`.
 
 ### ERPNext calls

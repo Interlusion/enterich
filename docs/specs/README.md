@@ -32,17 +32,20 @@ Why the specs are cut this way: [ADR-007](../arc42/adr/ADR-007-specs-by-accounti
 
 ## IDs
 
-Requirement, user story and persona IDs always carry the spec's ID: `REQ-004-PRS-F005`, `REQ-001-P1-2`, `REQ-001-P1`, never a bare `PRS-F005`. This holds in the specs, the other docs, code comments, tests and commit messages.
+Requirement, user story and persona IDs always carry the spec's ID: `REQ-004-PRS-F005`, `REQ-001-P1-2`, `REQ-001-P1`, never a bare `PRS-F005`, and each is cited by name, never as a range, so that a search finds every mention. This holds in the specs, the other docs, code comments, tests and commit messages.
 
-The project code is **ENTR**. Outside this repository, IDs carry it: `ENTR-REQ-004-PRS-F005`, or `ENTR-REQ-004` for a whole spec. The code never changes, since other repositories cite it.
+The cases of a Definition of Done have keys: `D001` in the spec itself, `REQ-004-D001` everywhere else in this repository. A new case takes the header's `Next case key`, which then moves up one; a reworded case keeps its key, and a dropped case's key is never given again. The spec names no test: each test names the cases it proves, those for which it would fail if the case broke, in a comment above it (`# REQ-004-D001`), and a case no test can prove is marked "(inspection)" at its end. A case over a set ("for each create operation") is proven only by tests that together cover every member. A spec whose header has no `Next case key` has no keys yet; it gets them all in one change.
+
+The project code is **ENTR**. Outside this repository, IDs carry it: `ENTR-REQ-004-PRS-F005`, `ENTR-REQ-004-D001` for a case, or `ENTR-REQ-004` for a whole spec. The code never changes, since other repositories cite it.
 
 ## Changes
 
-A spec is Draft until the maintainer baselines it, and edited in place until then. After baseline:
+A **substantive change** adds, removes or rewords a requirement, or changes a term so that a requirement covers other cases; a typo, a link, formatting, a case's key or clearer wording keeps the meaning and isn't one. A spec's `Date` is the date of its last change.
 
-- **A substantive change** (a requirement added, removed or reworded, or a term changed so that a requirement covers other cases) is folded into the body, and a sibling `req-NNN-name.history.md` records the dated reason, most recent first. The spec's `Version` goes up with each entry.
-- **A change that keeps the meaning** (a typo, a link, formatting, clearer wording) is made in the body only.
+- **Draft:** a spec is Draft until the maintainer baselines it, and edited in place.
+- **Baselined, until Enterich's 1.0.0:** still edited in place; a substantive change raises the spec's `Version`, and its commit says why.
+- **From Enterich's 1.0.0 on:** a substantive change is folded into the body, and a sibling `req-NNN-name.history.md` records the dated reason, most recent first; the `Version` goes up with each entry. A change that keeps the meaning is made in the body only.
 
-Until a deployment or another repository cites these specs, a substantive change too is made in the body only, and the `Version` stays; its commit says why.
+From baseline on, requirement IDs are never renumbered or reused: a removed requirement's ID stays retired, as tests, code comments, commit messages and other repositories cite it.
 
 Deployments keep their own requirements elsewhere and trace them to these IDs. A change a deployment needs arrives here as a change to these specs, never as a deployment fact.

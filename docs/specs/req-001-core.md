@@ -4,7 +4,7 @@
 | :- | :- |
 | **Status** | Baselined |
 | **Version** | 1.1 |
-| **Date** | 2026-10-30 |
+| **Date** | 2026-12-22 |
 | **Author** | loxy (drafted with Claude) |
 
 ## Intended Use
@@ -700,7 +700,7 @@ Lists use `/api/resource/<DocType>` with the fields of their area catalogue; get
 
 ### Returns
 
-What the return operations of REQ-004 and REQ-005 share, besides REQ-001-PRS-F023 to REQ-001-PRS-F026:
+What the return operations of REQ-004 and REQ-005 share, besides REQ-001-PRS-F023, REQ-001-PRS-F024, REQ-001-PRS-F025 and REQ-001-PRS-F026:
 
 - The party, the rates, the accounts and the taxes come from the invoice, through ERPNext's return of it; the area specs name the method. A return against another invoice is a new draft.
 - ERPNext's return credits a fixed discount or charge in full, whatever is returned, so Enterich drafts only a return of the whole invoice for such an invoice; a person makes a partial one in ERPNext. A discount given as a percentage is counted anew from the return's total.

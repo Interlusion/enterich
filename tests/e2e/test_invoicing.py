@@ -1,7 +1,8 @@
 """Both sides of invoicing against the seeded site: parties with their addresses, invoices
 with their rows, tax templates, and the aged reports with the catalogues' filters and
-columns (REQ-004-PRS-F001 to REQ-004-PRS-F004, REQ-005-PRS-F001 to REQ-005-PRS-F004), and
-the invoices' tax summary (REQ-001-PRS-F022)."""
+columns (REQ-004-PRS-F001, REQ-004-PRS-F002, REQ-004-PRS-F003, REQ-004-PRS-F004,
+REQ-005-PRS-F001, REQ-005-PRS-F002, REQ-005-PRS-F003, REQ-005-PRS-F004), and the invoices'
+tax summary (REQ-001-PRS-F022)."""
 
 from datetime import timedelta
 

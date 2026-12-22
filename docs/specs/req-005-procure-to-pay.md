@@ -4,7 +4,7 @@
 | :- | :- |
 | **Status** | Baselined |
 | **Version** | 1.0 |
-| **Date** | 2026-10-27 |
+| **Date** | 2026-12-22 |
 | **Author** | loxy (drafted with Claude) |
 
 ## Intended Use
@@ -147,7 +147,7 @@ An update that gives a `bill_no` SHOULD carry a warning, added to the draft, whe
 
 #### REQ-005-PRS-F008: Purchase return drafts
 
-**Description**: Enterich SHALL offer `create_draft_purchase_return` and `update_draft_purchase_return` as the catalogue below defines them, following REQ-001-PRS-F023 to REQ-001-PRS-F026. It SHALL refuse, as invoices of a kind REQ-001-PRS-F024 lets this spec rule out, a return against an invoice paid on entry or on hold, and SHALL send each row with its received quantity equal to its quantity and no rejected quantity.
+**Description**: Enterich SHALL offer `create_draft_purchase_return` and `update_draft_purchase_return` as the catalogue below defines them, following REQ-001-PRS-F023, REQ-001-PRS-F024, REQ-001-PRS-F025 and REQ-001-PRS-F026. It SHALL refuse, as invoices of a kind REQ-001-PRS-F024 lets this spec rule out, a return against an invoice paid on entry or on hold, and SHALL send each row with its received quantity equal to its quantity and no rejected quantity.
 
 **Related URS**: REQ-005-URS-F003
 
@@ -208,7 +208,7 @@ Supplier names are not in report rows; `get_supplier` gives them. `bill_no` and 
 | `create_draft_purchase_return` | **`return_against`**; `items` (1–20) \[**`item_code`**, **`qty`**\]; `bill_no`, `bill_date`; `posting_date` (default today, sent either way); `remarks`; `allow_duplicate` | ERPNext's return of `return_against` (`make_debit_note`), without `name`, `owner` and the fields starting with `__`, in its rows too; with `items`, only the rows of the given items, at the given quantities; in each row `received_qty` equal to `qty` and `rejected_qty` 0; `bill_no`, `bill_date` and `remarks` when given; `posting_date`, `set_posting_time` 1, and the invoice's `posting_time` when `posting_date` is the invoice's; `company`; `docstatus` 0 |
 | `update_draft_purchase_return` | **`name`**, **`modified`**; at least one of `items`, `bill_no`, `bill_date`, `posting_date`, `remarks` | `items` as for create, from ERPNext's return of the draft's `return_against`; `bill_no`, `bill_date`, `remarks`; `posting_date` with `set_posting_time` 1, and `posting_time` as for create; `modified` |
 
-- REQ-001's [Returns](req-001-core.md#returns) conventions apply, and REQ-001-PRS-F023 to REQ-001-PRS-F026; ERPNext's return of a purchase invoice is `make_debit_note`. A tax withholding row is of charge type Actual, a fixed charge, so an invoice with one is returned only whole.
+- REQ-001's [Returns](req-001-core.md#returns) conventions apply, and REQ-001-PRS-F023, REQ-001-PRS-F024, REQ-001-PRS-F025 and REQ-001-PRS-F026; ERPNext's return of a purchase invoice is `make_debit_note`. A tax withholding row is of charge type Actual, a fixed charge, so an invoice with one is returned only whole.
 - `bill_no` and `bill_date` are the number and date of the supplier's credit note, as for a purchase invoice. ERPNext's return copies the invoice's `bill_no`, which then names the invoice, not the credit note; give the credit note's.
 - Clearable on update: `remarks`, `bill_no`.
 - Results add, besides what REQ-001's Returns say, *`bill_no`* and `bill_date`.

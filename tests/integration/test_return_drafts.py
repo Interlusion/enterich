@@ -1,6 +1,6 @@
 """Return drafts: credit notes against sales invoices and debit notes against purchase
-invoices, built from ERPNext's return of the invoice (REQ-001-PRS-F023 to
-REQ-001-PRS-F026, REQ-004-PRS-F007, REQ-004-PRS-F008, REQ-005-PRS-F008,
+invoices, built from ERPNext's return of the invoice (REQ-001-PRS-F023, REQ-001-PRS-F024,
+REQ-001-PRS-F025, REQ-001-PRS-F026, REQ-004-PRS-F007, REQ-004-PRS-F008, REQ-005-PRS-F008,
 REQ-005-PRS-F009)."""
 
 from typing import Any, cast
