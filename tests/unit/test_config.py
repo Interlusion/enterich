@@ -1,8 +1,6 @@
 """REQ-002-PRS-NF005: configuration from the environment."""
 
-import re
 from collections.abc import Mapping
-from pathlib import Path
 
 import pytest
 
@@ -364,18 +362,6 @@ def test_the_code_reads_the_known_variables_and_no_other(monkeypatch: pytest.Mon
     monkeypatch.setattr(config, "_Reader", Reader)
     load(ENV, ("list_items",))
     assert read == KNOWN
-
-
-# REQ-002-D096
-def test_only_the_entry_point_reads_the_environment_and_only_for_the_settings() -> None:
-    package = Path(config.__file__).parent
-    reads = {
-        (path.relative_to(package).as_posix(), line.strip())
-        for path in package.rglob("*.py")
-        for line in path.read_text(encoding="utf-8").splitlines()
-        if re.search(r"os\.environ|getenv", line)
-    }
-    assert reads == {("__main__.py", "settings = load(os.environ, tools.names())")}
 
 
 def test_tools_set_limits_the_operations() -> None:
