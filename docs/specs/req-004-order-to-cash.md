@@ -71,7 +71,8 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
-- `state` accepts exactly draft, unpaid, overdue, paid, return and cancelled; `overdue` uses today in the configured time zone.
+- `state` accepts exactly draft, unpaid, overdue, paid, return and cancelled.
+- `overdue` uses today in the configured time zone.
 - Verification: test.
 - Evidence: Enterich's test suite.
 
@@ -95,36 +96,52 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
-- The report call carries exactly the fixed filters of the ERPNext calls table; `total_outstanding` equals the sum over all rows when `limit` returns fewer.
-- An `as_of_date` in the past ages the rows from that date, not from today; ERPNext's total row is not among the rows.
+- The report call carries exactly the fixed filters of the ERPNext calls table.
+- `total_outstanding` equals the sum over all rows when `limit` returns fewer.
+- An `as_of_date` in the past ages the rows from that date, not from today.
+- ERPNext's total row is not among the rows.
 - Report filters and columns match ERPNext v16.
 - Verification: test and inspection.
 - Evidence: Enterich's test suite; the end-to-end test against a real ERPNext v16 site.
 
 #### REQ-004-PRS-F005: Sales invoice drafts
 
-**Description**: Enterich SHALL offer `create_draft_sales_invoice` and `update_draft_sales_invoice` as the catalogue below defines them; it SHALL send `set_posting_time` 1 whenever it sends a `posting_date`, and SHALL send no `rate` for a row given without one, so that ERPNext prices it.
+**Description**: Enterich SHALL offer `create_draft_sales_invoice` and `update_draft_sales_invoice` as the catalogue below defines them.
+
+- **Posting date**: Enterich SHALL send `set_posting_time` 1 whenever it sends a `posting_date`.
+- **Rate**: Enterich SHALL send no `rate` for a row given without one, so that ERPNext prices it.
 
 **Related URS**: REQ-004-URS-F002
 
 **Definition of Done**:
 
-- An update that sets `posting_date` on a draft created without one keeps it.
-- A row given without `rate` is sent without one, and the result shows the rate ERPNext set.
+- Posting date: An update that sets `posting_date` on a draft created without one keeps it.
+- Rate: A row given without `rate` is sent without one.
+- Rate: With a row given without `rate`, the result shows the rate ERPNext set.
 - Verification: test.
 - Evidence: Enterich's test suite.
 
 #### REQ-004-PRS-F006: Duplicate match for sales invoices
 
-**Description**: For REQ-001-PRS-F005, a sales invoice create SHALL match a draft of the assigned company with the same customer, the same posting date (the given one, or today) and the same item rows: each row's item code and quantity, in any order, each row counted on its own, so an item on two rows doesn't match the item on one, leaving out free-item rows a pricing rule added. Submitted invoices aren't matched: the duplicate this catches is a create repeated after a lost answer, or entered twice, before a person reviewed the first draft (REQ-001-URS-F007).
+**Description**: For REQ-001-PRS-F005, a sales invoice create SHALL match a draft of the assigned company with:
+
+- the same customer;
+- the same posting date (the given one, or today); and
+- the same item rows: each row's item code and quantity, in any order, each row counted on its own, so an item on two rows doesn't match the item on one, leaving out free-item rows a pricing rule added.
+
+Submitted invoices aren't matched: the duplicate this catches is a create repeated after a lost answer, or entered twice, before a person reviewed the first draft (REQ-001-URS-F007).
 
 **Related URS**: REQ-004-URS-F002, REQ-001-URS-F007
 
 **Definition of Done**:
 
-- A create matching an existing draft is refused naming it; one that differs in a quantity, an item or the date goes through.
+- A create matching an existing draft is refused naming it.
+- A create that differs from an existing draft in a quantity goes through.
+- A create that differs from an existing draft in an item goes through.
+- A create that differs from an existing draft in the date goes through.
 - A create matches a draft that has an added free-item row as well.
-- A create with an item on two rows of 1 matches a draft with those two rows, not one with a single row of 1.
+- A create with an item on two rows of 1 matches a draft with those two rows.
+- A create with an item on two rows of 1 doesn't match a draft with a single row of 1.
 - A create whose item codes differ from a draft's only in letter case matches it (REQ-001-PRS-F027).
 - Verification: test.
 - Evidence: Enterich's test suite.
@@ -149,7 +166,9 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
-- A create against an invoice with a draft return is refused naming it; a submitted or cancelled return against it doesn't count.
+- A create against an invoice with a draft return is refused naming it.
+- For a create against an invoice, a submitted return against it doesn't count.
+- For a create against an invoice, a cancelled return against it doesn't count.
 - Verification: test.
 - Evidence: Enterich's test suite.
 
