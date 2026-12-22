@@ -291,6 +291,29 @@ def test_an_account_in_another_case_still_matches(mcp: Session, erp: FakeErpnext
     assert erp.writes() == []
 
 
+def test_an_account_without_its_accents_still_matches(mcp: Session, erp: FakeErpnext) -> None:
+    # REQ-001-PRS-F027: ERPNext finds the account, whose stored name has the accent
+    cash, plain = "1000 - Kassé - EX", "1000 - Kasse - EX"
+    erp.add("Account", account(cash, account_type="Cash"))
+    first = create(mcp, accounts=[PAY_RENT[0], {"account": cash, "credit": 800}]).data
+    again = create(mcp, accounts=[PAY_RENT[0], {"account": plain, "credit": 800}])
+    assert again.error
+    assert again.text == BY_ROWS.refusal(first["name"])
+    assert len(erp.writes(PATH)) == 1
+
+
+@pytest.mark.parametrize("other", [{"docstatus": 1}, {"docstatus": 0, "company": "Other AG"}])
+def test_a_submitted_entry_or_another_companys_draft_isnt_a_duplicate(
+    mcp: Session, erp: FakeErpnext, other: dict[str, Any]
+) -> None:
+    erp.docs["Journal Entry"].pop(DRAFT)
+    erp.add("Journal Entry", journal_entry("ACC-JV-2026-00012", posting_date=TODAY, **other))
+    rows = [{"account": RENT, "debit": 500}, {"account": BANK, "credit": 500}]
+    result = create(mcp, accounts=rows)
+    assert not result.error, result.text
+    assert result.data["warnings"] == []
+
+
 def test_a_duplicate_check_that_reads_its_bound_warns(
     mcp: Session, erp: FakeErpnext, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -405,7 +428,8 @@ def test_totals_erpnext_rounded_apart_warn(mcp: Session, erp: FakeErpnext) -> No
         "against a total credit of 16; adjust the rows so that they balance, or ERPNext "
         "refuses to submit the entry."
     ]
-    assert len(erp.comments) == 1
+    [comment] = erp.comments
+    assert "total debit of 15 against a total credit of 16;" in comment["content"]
 
 
 # update_draft_journal_entry
@@ -515,21 +539,19 @@ def test_a_drafts_date_without_a_number_says_how_to_clear_it(
 
 
 @pytest.mark.parametrize(
-    "overrides",
-    [
-        {"voucher_type": "Bank Entry"},
-        {"voucher_type": "Opening Entry"},
-        {"voucher_type": "Bank Entry", "docstatus": 1},
-    ],
+    ("docstatus", "modified"),
+    [(0, MODIFIED), (1, MODIFIED), (0, "2026-01-01 00:00:00.000000")],
+    ids=["as read", "submitted", "stale"],
 )
+@pytest.mark.parametrize("voucher_type", ["Bank Entry", "Opening Entry"])
 def test_another_voucher_type_is_refused_naming_the_one_enterich_changes(
-    mcp: Session, erp: FakeErpnext, overrides: dict[str, Any]
+    mcp: Session, erp: FakeErpnext, voucher_type: str, docstatus: int, modified: str
 ) -> None:
     # REQ-001-PRS-F003: the agent can read it, so it learns why it can't change it
-    other = journal_entry("ACC-JV-2026-00012", **{"docstatus": 0, **overrides})
-    erp.add("Journal Entry", other)
-    # Stale as well: the refusal comes before the state and `modified` are checked.
-    result = update(mcp, "ACC-JV-2026-00012", "2026-01-01 00:00:00.000000", user_remark="X")
+    stored = {"voucher_type": voucher_type, "docstatus": docstatus, "modified": MODIFIED}
+    erp.add("Journal Entry", journal_entry("ACC-JV-2026-00012", owner=AGENT, **stored))
+    # The refusal comes before the draft's state and `modified` are checked
+    result = update(mcp, "ACC-JV-2026-00012", modified, user_remark="X")
     assert result.error
     assert result.text == (
         "name: ACC-JV-2026-00012 isn't a journal entry of voucher type Journal Entry, the only "
@@ -596,6 +618,7 @@ def test_an_update_warns_where_totals_were_rounded_apart(mcp: Session, erp: Fake
     assert "total debit of 15 against a total credit of 16;" in warning
     [comment] = erp.comments
     assert comment["reference_name"] == DRAFT
+    assert "total debit of 15 against a total credit of 16;" in comment["content"]
 
 
 @pytest.mark.parametrize(

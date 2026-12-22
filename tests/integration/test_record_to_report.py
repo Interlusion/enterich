@@ -137,6 +137,15 @@ def test_list_accounts_returns_the_companys_ledger_accounts(mcp: Session) -> Non
     ]
 
 
+@pytest.mark.parametrize(
+    ("argument", "added"),
+    [("include_groups", "1000 - Assets - EX"), ("include_disabled", "1300 - Old Bank - EX")],
+)
+def test_each_flag_adds_only_its_accounts(mcp: Session, argument: str, added: str) -> None:
+    result = mcp.call("list_accounts", {argument: True}).data
+    assert [r["name"] for r in result["records"]] == sorted([BANK, added])
+
+
 def test_groups_and_disabled_accounts_only_when_asked_for(mcp: Session, erp: FakeErpnext) -> None:
     result = mcp.call("list_accounts", {"include_groups": True, "include_disabled": True}).data
     assert erp.received[0].param("filters") == [["company", "=", COMPANY]]
@@ -168,10 +177,40 @@ def test_list_cost_centers_sends_exactly_the_catalogued_call(
         ["cost_center_name", "like", "%main%"],
         ["cost_center_number", "like", "%main%"],
     ]
+    assert call.param("order_by") == "name asc"
     assert (call.param("limit_start"), call.param("limit_page_length")) == ("0", "21")
-    assert [r["name"] for r in result["records"]] == ["Main - EX"]
+    assert result["records"] == [
+        {
+            "name": "Main - EX",
+            "cost_center_number": None,
+            "cost_center_name": "Main",
+            "parent_cost_center": "Example GmbH - EX",
+            "is_group": False,
+            "disabled": False,
+            "outside_text": {},
+        }
+    ]
+    # 0 == False in Python: check the JSON types, not only the values
     assert result["records"][0]["is_group"] is False
     assert result["records"][0]["disabled"] is False
+
+
+@pytest.mark.parametrize(
+    ("arguments", "expected"),
+    [
+        ({}, ["Main - EX"]),
+        ({"include_groups": True}, ["Example GmbH - EX", "Main - EX"]),
+        ({"include_disabled": True}, ["Main - EX", "Old - EX"]),
+    ],
+)
+def test_groups_and_disabled_cost_centers_only_when_asked_for(
+    mcp: Session, erp: FakeErpnext, arguments: dict[str, bool], expected: list[str]
+) -> None:
+    erp.add("Cost Center", cost_center("Example GmbH - EX", is_group=1, parent_cost_center=None))
+    erp.add("Cost Center", cost_center("Old - EX", disabled=1))
+    erp.add("Cost Center", cost_center("Main - OT", company="Other AG"))
+    result = mcp.call("list_cost_centers", arguments).data
+    assert [r["name"] for r in result["records"]] == expected
 
 
 # list_journal_entries, get_journal_entry (REQ-006-PRS-F002)
@@ -208,10 +247,19 @@ def test_list_journal_entries_sends_exactly_the_catalogued_call(
 
 def test_list_journal_entries_returns_the_remark_as_outside_text(mcp: Session) -> None:
     result = mcp.call("list_journal_entries").data
-    assert [r["name"] for r in result["records"]] == ["ACC-JV-2026-00001"]
-    record = result["records"][0]
-    assert record["outside_text"] == {"user_remark": "Rent October"}
-    assert record["total_debit"] == 500.0
+    assert result["records"] == [
+        {
+            "name": "ACC-JV-2026-00001",
+            "voucher_type": "Journal Entry",
+            "posting_date": "2026-10-01",
+            "total_debit": 500.0,
+            "total_credit": 500.0,
+            "docstatus": 1,
+            "owner": "bookkeeper@example.com",
+            "modified": "2026-10-01 09:00:00.000000",
+            "outside_text": {"user_remark": "Rent October"},
+        }
+    ]
 
 
 def test_every_v16_voucher_type_is_accepted_and_no_other(mcp: Session, erp: FakeErpnext) -> None:
@@ -376,6 +424,8 @@ def test_with_an_account_the_ledger_has_opening_balance_and_closing(
     assert result["opening"] == {"debit": 1000.0, "credit": 0.0, "balance": 1000.0}
     # As floats, 0.1 + 0.2 is 0.30000000000000004; Enterich sums decimals over every entry.
     assert result["totals"] == {"debit": 0.3, "credit": 0.4, "balance": -0.1}
+    assert result["closing"]["debit"] == pytest.approx(1000.3)
+    assert result["closing"]["credit"] == 0.4
     assert result["closing"]["balance"] == pytest.approx(999.9)
     assert result["currency"] == "EUR"
     assert (result["count"], result["has_more"]) == (2, True)
@@ -437,6 +487,16 @@ def test_amounts_in_the_accounts_currency_say_so(mcp: Session, erp: FakeErpnext)
         "report_general_ledger",
         {"from_date": "2026-10-01", "to_date": "2026-10-31", "account": "1210 - USD Bank - EX"},
     ).data
+    assert result["currency"] == "USD"
+
+
+def test_amounts_in_the_partys_currency_say_so(mcp: Session, erp: FakeErpnext) -> None:
+    # ERPNext switches to a single party's currency as it does to an account's
+    entry = ledger_entry("ACC-SINV-2026-00001", 100.0, 0.0, party_type="Customer")
+    erp.reports["General Ledger"] = ledger([{**entry, "party": "CUST-0001"}], currency="USD")
+    dates = {"from_date": "2026-10-01", "to_date": "2026-10-31"}
+    party = {"party_type": "Customer", "party": "CUST-0001"}
+    result = mcp.call("report_general_ledger", {**dates, **party}).data
     assert result["currency"] == "USD"
 
 
@@ -675,6 +735,21 @@ def test_a_year_of_the_company_and_others_counts(
     ).data
     assert result["fiscal_year"] == "2027-SH"
     assert report_call(erp, "Trial Balance").param("filters")["fiscal_year"] == "2027-SH"
+
+
+def test_a_disabled_fiscal_year_doesnt_count(mcp: Session, erp: FakeErpnext) -> None:
+    erp.add("Fiscal Year", fiscal_year("2027", "2027-01-01", "2027-12-31", disabled=1))
+    result = mcp.call("report_trial_balance", {"from_date": "2027-01-01", "to_date": "2027-03-31"})
+    assert result.error
+    assert result.text.startswith("from_date: 2027-01-01 is in no fiscal year")
+    assert not [r for r in erp.received if r.path == REPORT]
+
+
+def test_dates_in_no_fiscal_year_are_refused(mcp: Session, erp: FakeErpnext) -> None:
+    result = mcp.call("report_trial_balance", {"from_date": "2028-01-01", "to_date": "2028-03-31"})
+    assert result.error
+    assert result.text.startswith("from_date: 2028-01-01 is in no fiscal year")
+    assert not [r for r in erp.received if r.path == REPORT]
 
 
 def test_dates_in_two_fiscal_years_are_refused(mcp: Session, erp: FakeErpnext) -> None:
