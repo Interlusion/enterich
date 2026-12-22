@@ -3,9 +3,9 @@
 | Meta | Value |
 | :- | :- |
 | **Status** | Baselined |
-| **Version** | 1.1 |
+| **Version** | 1.2 |
 | **Date** | 2026-12-22 |
-| **Next case key** | D203 |
+| **Next case key** | D204 |
 | **Author** | loxy (drafted with Claude) |
 
 ## Intended Use
@@ -233,7 +233,7 @@ Out of scope: as [REQ-001's Intended Use](req-001-core.md#intended-use) says, is
 **Description**:
 
 - **Source**: Enterich SHALL take its whole configuration from environment variables whose names begin with `ENTERICH_`; the HTTP server's own variables, such as `WEB_CONCURRENCY`, change nothing.
-- **Start**: Enterich SHALL validate its whole configuration at start, and refuse to start with a message naming each missing or invalid variable, without printing the value of a secret. It doesn't check the listen address (`ENTERICH_HOST`): one the server can't bind to stops Enterich after the `start` line, with the server's own message.
+- **Start**: Enterich SHALL validate its whole configuration at start, and refuse to start with a message naming each missing or invalid variable, without printing the value of a secret. A listen address (`ENTERICH_HOST`) that can't be resolved is invalid; one that resolves but isn't this machine's stops Enterich after the `start` line, with the server's own message.
 - **URLs**: Enterich SHALL accept:
   - the resource, issuer and JWKS URLs only with `https` (plain `http` only for a loopback host);
   - the resource URL only in canonical form: lower-case scheme and host, no default port, and a path of plain segments (letters, digits, `-`, `.`, `_` and `~`, none starting with a dot) without a trailing slash;
@@ -257,6 +257,7 @@ Out of scope: as [REQ-001's Intended Use](req-001-core.md#intended-use) says, is
 - D075 Start: An empty scope list stops Enterich with name and rule.
 - D076 Start: An invalid port stops Enterich with name and rule.
 - D077 Start: An invalid log level stops Enterich with name and rule.
+- D203 Start: A listen address that can't be resolved stops Enterich with name and rule.
 - D078 Start: An empty ERPNext Host stops Enterich with name and rule.
 - D079 Start: An invalid ERPNext Host stops Enterich with name and rule.
 - D080 Start, URLs: `http://id.example.com/…` as issuer URL stops Enterich.

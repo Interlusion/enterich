@@ -38,6 +38,7 @@ The MCP SDK changes how Enterich talks to clients; an SDK update needs more care
 ### Updates
 
 - **Dependabot** for `uv`, `docker` and `github-actions`, weekly, minor and patch updates grouped per ecosystem.
+- **A new Python version** (3.14 to 3.15) isn't proposed: it is a change of its own, of `requires-python`, the lock and the base image together, as the image build finds no other Python than the project's. Patches of the current version still come.
 - **The MCP SDK is never grouped:** its own pull request, read against the SDK's changelog, and before a release tested against a real client.
 - **Dependabot security updates** on; a security fix is released as a patch.
 

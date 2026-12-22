@@ -15,6 +15,8 @@ duplicate check finds too, so those tests expect the seeded invoice first, not a
 
 from typing import Any
 
+import pytest
+
 from tests.conftest import Logs
 from tests.e2e.seed import (
     AGENT,
@@ -29,7 +31,7 @@ from tests.e2e.seed import (
     advances_apart,
     site_today,
 )
-from tests.e2e.site import Site
+from tests.e2e.site import Site, SiteError
 from tests.integration.mcp import Session
 
 # The setup wizard's default sales template: its rates are 0 % and come from item tax
@@ -685,6 +687,49 @@ def test_an_advance_takes_invoices_later(mcp: Session, seeded: Seed, site: Site)
         assert (updated.data["paid_from"], updated.data["unallocated_amount"]) == (DEBTORS, 0)
     finally:
         advances_apart(site, on=False)
+
+
+# REQ-007-D089
+def test_a_draft_a_person_gave_a_cash_discount_is_updated(
+    mcp: Session, seeded: Seed, site: Site
+) -> None:
+    """Allocations above the paid amount are right where a deduction covers the difference;
+    without one, ERPNext saves the draft but doesn't submit it."""
+    [write_off] = site.get_list("Account", {"company": COMPANY, "account_name": "Write Off"})
+    discount = {"account": write_off["name"], "cost_center": "Main - EX", "amount": 0.2}
+    for reference_no, deductions in (("E2E-PAY-5", [discount]), ("E2E-PAY-6", [])):
+        draft = mcp.call(
+            "create_draft_payment_entry",
+            {
+                "party_type": "Customer",
+                "party": seeded.customer,
+                "bank_account": seeded.bank_account,
+                "paid_amount": "10",
+                "reference_no": reference_no,
+                "references": [{"reference_name": seeded.sales_invoice, "allocated_amount": "10"}],
+            },
+        ).data
+        edited = site.update(
+            "Payment Entry",
+            draft["name"],
+            {"paid_amount": 9.8, "received_amount": 9.8, "deductions": deductions},
+        )
+        updated = mcp.call(
+            "update_draft_payment_entry",
+            {
+                "name": draft["name"],
+                "modified": edited["modified"],
+                "reference_no": f"{reference_no}-A",
+            },
+        )
+        assert not updated.error, updated.text
+        assert (updated.data["paid_amount"], updated.data["total_allocated_amount"]) == (9.8, 10)
+        doc = stored(site, "Payment Entry", draft["name"])
+        assert [d["amount"] for d in doc["deductions"]] == [d["amount"] for d in deductions]
+        assert doc["difference_amount"] == (0 if deductions else 0.2)
+        if not deductions:
+            with pytest.raises(SiteError, match="Difference Amount must be zero"):
+                site.update("Payment Entry", draft["name"], {"docstatus": 1})
 
 
 def test_a_payment_to_a_supplier(mcp: Session, seeded: Seed) -> None:

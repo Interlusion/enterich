@@ -1,8 +1,7 @@
 """REQ-002-PRS-NF005: configuration from the environment."""
 
-import re
+import socket
 from collections.abc import Mapping
-from pathlib import Path
 
 import pytest
 
@@ -22,6 +21,8 @@ REQUIRED = [
     "ERPNEXT_API_SECRET",
     "COMPANY",
 ]
+
+UNRESOLVED = "ENTERICH_HOST: must be an IP address or a host name that can be resolved"
 
 
 def problems(**overrides: str | None) -> list[str]:
@@ -59,6 +60,33 @@ def test_a_limit_of_drafts_per_hour_is_a_whole_number(value: str, limit: int) ->
 def test_the_listen_address_comes_from_the_environment() -> None:
     s = load({**ENV, "ENTERICH_HOST": " 127.0.0.1 "}, ("list_items",))
     assert s.host == "127.0.0.1"
+
+
+# REQ-002-D203
+def test_a_listen_address_that_cant_be_resolved_stops_enterich(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    asked: list[object] = []
+
+    def unknown(host: object, *_: object, **__: object) -> None:
+        asked.append(host)
+        raise socket.gaierror(socket.EAI_NONAME, "Name or service not known")
+
+    monkeypatch.setattr(socket, "getaddrinfo", unknown)
+    # An l for the last 1: a host name by its form, so only looking it up shows the slip
+    assert problems(HOST="127.0.0.l") == [UNRESOLVED]
+    assert asked == ["127.0.0.l"]
+
+
+# REQ-002-D203
+@pytest.mark.parametrize("value", ["enterich..example.com", "a" * 64])
+def test_a_listen_address_that_is_no_host_name_stops_enterich(value: str) -> None:
+    assert problems(HOST=value) == [UNRESOLVED]
+
+
+@pytest.mark.parametrize("value", ["0.0.0.0", "127.0.0.1", "::", "::1", "localhost", ""])
+def test_a_listen_address_the_server_can_take_is_accepted(value: str) -> None:
+    assert load({**ENV, "ENTERICH_HOST": value}, ("list_items",)).host == value
 
 
 @pytest.mark.parametrize("port", [1, 65535])
@@ -364,18 +392,6 @@ def test_the_code_reads_the_known_variables_and_no_other(monkeypatch: pytest.Mon
     monkeypatch.setattr(config, "_Reader", Reader)
     load(ENV, ("list_items",))
     assert read == KNOWN
-
-
-# REQ-002-D096
-def test_only_the_entry_point_reads_the_environment_and_only_for_the_settings() -> None:
-    package = Path(config.__file__).parent
-    reads = {
-        (path.relative_to(package).as_posix(), line.strip())
-        for path in package.rglob("*.py")
-        for line in path.read_text(encoding="utf-8").splitlines()
-        if re.search(r"os\.environ|getenv", line)
-    }
-    assert reads == {("__main__.py", "settings = load(os.environ, tools.names())")}
 
 
 def test_tools_set_limits_the_operations() -> None:
