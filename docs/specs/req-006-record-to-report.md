@@ -52,9 +52,19 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
+- `list_accounts` sends ERPNext exactly the catalogued fields, filters and order.
+- `list_accounts` returns each record with exactly the catalogued fields.
 - `root_type` sends exactly its filter.
 - An account's number is searchable.
 - An account's name is searchable.
+- Another company's account isn't returned.
+- A group account is returned only with `include_groups`.
+- A disabled account is returned only with `include_disabled`.
+- `list_cost_centers` sends ERPNext exactly the catalogued fields, filters and order.
+- `list_cost_centers` returns each record with exactly the catalogued fields.
+- Another company's cost centre isn't returned.
+- A group cost centre is returned only with `include_groups`.
+- A disabled cost centre is returned only with `include_disabled`.
 - Verification: test.
 - Evidence: Enterich's test suite.
 
@@ -66,6 +76,9 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
+- `list_journal_entries` sends ERPNext exactly the catalogued fields and order, and a filter for each input given.
+- `list_journal_entries` returns each record with exactly the catalogued fields.
+- `get_journal_entry` returns exactly the catalogued fields, with the entry's rows.
 - `voucher_type` accepts exactly ERPNext v16's voucher types (see the catalogue) and refuses any other value.
 - Verification: test.
 - Evidence: Enterich's test suite.
@@ -84,21 +97,28 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
+- Report: The report call carries exactly the fixed filters of the ERPNext calls table, and a filter for each input given.
+- Report: Each row is returned with exactly the catalogued fields.
+- Report: A `party` without `party_type` is refused naming `party_type`, without a call to ERPNext.
 - Report: A range of 366 days, both dates included, is answered.
 - Report: A range of 367 days, both dates included, is refused before any ERPNext call.
 - Balance: With `account` given, the rows' `balance` is ERPNext's.
 - Balance: With `party` given, the rows' `balance` is ERPNext's.
 - Balance: Without either `account` or `party` given, the rows' `balance` is null.
 - Summary rows and totals: Without either `account` or `party` given, `opening` holds the opening entries.
+- Summary rows and totals: With `account` given, `opening` and `closing` hold ERPNext's opening and closing rows.
+- Summary rows and totals: ERPNext's opening, total and closing rows aren't among the rows, whatever language their labels are in.
 - Summary rows and totals: Entries of 0.1 and 0.2 debit and 0.4 credit, on an opening balance of 1,000, give `totals` of 0.3 debit, 0.4 credit and −0.1 `balance`.
 - Currency: An account in another currency than the company's returns its amounts with that `currency`.
+- Currency: A party whose amounts ERPNext shows in another currency than the company's returns them with that `currency`.
 - Currency: When ERPNext shows the amounts in no other currency of the account or party, `currency` is the company's.
 - Inputs: An unknown account is refused naming the input, before the report.
 - Inputs: Another company's account is refused naming the input, before the report.
 - Inputs: An unknown party is refused naming the input, before the report.
-- Summary rows and totals: An answer whose first row isn't a summary row (with a posting date) is refused as a faulty answer.
-- Summary rows and totals: An answer whose last two rows aren't summary rows (with a posting date) is refused as a faulty answer.
-- Report: Report filters and columns match ERPNext v16.
+- Summary rows and totals: An answer whose first row has a posting date, so isn't a summary row, is refused as a faulty answer.
+- Summary rows and totals: An answer whose last row has a posting date, so isn't a summary row, is refused as a faulty answer.
+- Summary rows and totals: An answer whose last row but one has a posting date, so isn't a summary row, is refused as a faulty answer.
+- Report: Report filters and columns match ERPNext v16 (inspection).
 - Verification: test and inspection.
 - Evidence: Enterich's test suite; the end-to-end test against a real ERPNext v16 site.
 
@@ -110,14 +130,20 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
+- The report call carries exactly the fixed filters of the ERPNext calls table.
+- Each row is returned with exactly the catalogued fields.
+- With `show_zero_values`, the report call asks ERPNext for accounts without values.
 - Dates in one fiscal year return its trial balance with `fiscal_year` named.
 - Dates in no fiscal year are refused.
 - Dates in two fiscal years are refused.
+- A disabled fiscal year doesn't count.
+- A fiscal year assigned to the company and to others counts.
 - A fiscal year assigned only to other companies doesn't count.
 - A fiscal year assigned to the company comes before one assigned to no company.
 - ERPNext's total row isn't among the rows.
+- An answer without ERPNext's total row is refused as a faulty answer.
 - `totals` are Enterich's sums over the root accounts' rows, as decimals.
-- Report filters and columns match ERPNext v16.
+- Report filters and columns match ERPNext v16 (inspection).
 - Verification: test and inspection.
 - Evidence: Enterich's test suite; the end-to-end test against a real ERPNext v16 site.
 
@@ -134,7 +160,8 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
-- Rows: Rows arrive with the account-currency fields, and never with `debit` or `credit`.
+- Rows: A create sends exactly the catalogued fields, its rows with the account-currency fields and never with `debit` or `credit`.
+- Rows: An update sends exactly the given fields and `modified`, its rows with the account-currency fields and never with `debit` or `credit`.
 - Posting date: A create without `posting_date` sends today in the configured time zone.
 - Voucher type: An update of a Bank Entry draft is refused naming `name` and the voucher type Journal Entry, without a write.
 - Voucher type: An update of a submitted Bank Entry is refused naming `name` and the voucher type Journal Entry, without a write.
@@ -151,14 +178,14 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Description**:
 
-- **Rules**: Before calling ERPNext, Enterich SHALL refuse a journal entry create or update whose resulting draft breaks a rule:
+- **Rules**: Enterich SHALL refuse, without a write, a journal entry create or update whose resulting draft breaks a rule:
 
   - each row has exactly one of `debit` and `credit` above 0;
   - the rows' debits and credits are equal: given rows as exact decimals; when an update gives none, the draft's total debit and total credit as ERPNext saved them;
   - `party_type` and `party` come together; `reference_type` and `reference_name` come together;
   - `cheque_no` and `cheque_date` come together (ERPNext refuses a number without a date at every save, a date without a number on submit).
 
-  The rules on single rows apply to the given rows; ERPNext checks the saved ones itself.
+  A rule the given inputs break by themselves is refused before any ERPNext call; one that takes the saved draft, after reading it. The rules on single rows apply to the given rows; ERPNext checks the saved ones itself.
 
 - **Clearing**: Clearing `cheque_no` SHALL clear `cheque_date` too.
 
@@ -166,12 +193,24 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
-- Rules: Each broken rule is refused naming the input and the rule; nothing reaches ERPNext.
+- Rules: A create with a row that has both `debit` and `credit` is refused naming the row and the rule, without a call to ERPNext.
+- Rules: A create with a row that has neither `debit` nor `credit` is refused naming the row and the rule, without a call to ERPNext.
+- Rules: A create with a row whose only amount is 0 is refused naming the row and the rule, without a call to ERPNext.
+- Rules: A create whose debits and credits differ by 0.01 is refused naming `accounts` and both sums, without a call to ERPNext.
+- Rules: A create with debits of 0.1 and 0.2 and a credit of 0.3 goes through.
+- Rules: A create with a row that has `party` without `party_type` is refused naming the row and the rule, without a call to ERPNext.
+- Rules: A create with a row that has `party_type` without `party` is refused naming the row and the rule, without a call to ERPNext.
+- Rules: A create with a row that has `reference_name` without `reference_type` is refused naming the row and the rule, without a call to ERPNext.
+- Rules: A create with a row that has `reference_type` without `reference_name` is refused naming the row and the rule, without a call to ERPNext.
+- Rules: A create with `cheque_no` without `cheque_date` is refused naming `cheque_date` and the rule, without a call to ERPNext.
+- Rules: A create with `cheque_date` without `cheque_no` is refused naming `cheque_no` and the rule, without a call to ERPNext.
+- Rules: An update whose given rows' debits and credits differ is refused naming `accounts` and both sums, without a call to ERPNext.
+- Rules: An update giving `cheque_no` to a draft without a `cheque_date` is refused naming `cheque_date` and the rule, without a write.
 - Clearing: An update with `cheque_no` set to an empty string sends both `cheque_no` and `cheque_date` cleared.
 - Rules: An update giving `cheque_date` to a draft with a `cheque_no` goes through.
-- Rules: An update giving `cheque_date` to a draft without a `cheque_no` is refused.
-- Rules: An update without `accounts` of a draft whose saved totals differ is refused naming `accounts` and both totals.
-- Rules: An update of a draft with a `cheque_date` but no `cheque_no`, giving neither, is refused naming `cheque_no` and the saved date.
+- Rules: An update giving `cheque_date` to a draft without a `cheque_no` is refused naming `cheque_no` and the rule, without a write.
+- Rules: An update without `accounts` of a draft whose saved totals differ is refused naming `accounts` and both totals, without a write.
+- Rules: An update of a draft with a `cheque_date` but no `cheque_no`, giving neither, is refused naming `cheque_no` and the saved date, without a write.
 - Verification: test.
 - Evidence: Enterich's test suite.
 
@@ -183,10 +222,13 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
-- A create matching an existing draft is refused naming it.
+- A create matching an existing draft, with its rows in another order, is refused naming it.
+- A create goes through where the only journal entry with the same posting date and rows is a submitted one.
+- A create goes through where the draft with the same posting date and rows is another company's.
 - A create that differs from an existing draft in a row goes through.
 - A create that differs from an existing draft in the date goes through.
-- A create repeated with amounts of two decimal places is refused naming the first draft; one of three decimal places is refused as input, naming the row's `debit` or `credit`.
+- A create repeated with amounts of two decimal places is refused naming the first draft.
+- A create with an amount of three decimal places is refused as input, naming the row's `debit` or `credit`.
 - A create giving an account in another letter case matches the draft's rows of the stored account (REQ-001-PRS-F027).
 - A create giving an account without its accents matches the draft's rows of the stored account (REQ-001-PRS-F027).
 - Verification: test.
@@ -200,8 +242,10 @@ The personas (REQ-001-P1 the operator, REQ-001-P3 the bookkeeper and others) are
 
 **Definition of Done**:
 
-- In a currency without decimal places, rows of 10.4 and 5.4 against 15.8, balanced as given, saved by ERPNext as 15 against 16 (each row rounded to whole units), return a warning naming both totals.
-- A draft saved with equal totals returns no warning.
+- In a currency without decimal places, rows of 10.4 and 5.4 against 15.8, balanced as given, saved by ERPNext as 15 against 16 (each row rounded to whole units), return a create with a warning naming both totals, added to the draft.
+- An update to such rows returns the warning too, added to the draft.
+- A create saved with equal totals returns no such warning.
+- An update saved with equal totals returns no such warning.
 - Verification: test.
 - Evidence: Enterich's test suite.
 
