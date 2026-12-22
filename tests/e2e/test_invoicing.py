@@ -275,6 +275,7 @@ def test_accounts_receivable_ages_from_a_past_as_of_date(mcp: Session, seeded: S
     assert report["total_outstanding"] == 100
 
 
+# REQ-005-D019
 def test_accounts_payable_by_posting_date(mcp: Session, seeded: Seed) -> None:
     report = mcp.call(
         "report_accounts_payable",

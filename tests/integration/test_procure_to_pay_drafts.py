@@ -99,6 +99,7 @@ def update(mcp: Session, name: str = DRAFT, modified: str = MODIFIED, **argument
 # create_draft_purchase_invoice
 
 
+# REQ-005-D021, REQ-005-D024
 def test_a_create_sends_exactly_the_catalogued_body(mcp: Session, erp: FakeErpnext) -> None:
     row = {
         "item_code": "PAPER",
@@ -139,6 +140,7 @@ def test_a_create_sends_exactly_the_catalogued_body(mcp: Session, erp: FakeErpne
     }
 
 
+# REQ-005-D022, REQ-005-D025
 def test_a_create_without_optional_inputs_still_never_updates_stock(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -328,6 +330,7 @@ def test_the_bill_check_sends_exactly_the_catalogued_call(mcp: Session, erp: Fak
     ]
 
 
+# REQ-005-D029, REQ-005-D030
 @pytest.mark.parametrize(
     ("bill_no", "found"), [("R-4711", "ACC-PINV-2026-00001"), ("R-4800", DRAFT)]
 )
@@ -343,8 +346,11 @@ def test_a_recorded_supplier_invoice_is_refused_naming_it(
 @pytest.mark.parametrize(
     "arguments",
     [
+        # REQ-005-D035
         {"bill_no": "R-4712"},  # only on a cancelled invoice
+        # REQ-005-D032
         {"bill_no": "R-4711", "supplier": "SUPP-0002"},
+        # REQ-005-D034
         {"bill_no": "R-6000", "items": DRAFT_ITEMS},  # a bill replaces the item match
     ],
 )
@@ -356,6 +362,7 @@ def test_other_bills_go_through_without_warning(
     assert result.data["warnings"] == []
 
 
+# REQ-005-D031
 def test_a_bill_no_on_a_return_is_refused_naming_it(mcp: Session, erp: FakeErpnext) -> None:
     note = purchase_invoice("ACC-PINV-2026-00004", bill_no="CN-1", is_return=1, status="Return")
     erp.add("Purchase Invoice", note)
@@ -365,6 +372,7 @@ def test_a_bill_no_on_a_return_is_refused_naming_it(mcp: Session, erp: FakeErpne
     assert erp.writes() == []
 
 
+# REQ-005-D033, REQ-005-D040
 @pytest.mark.parametrize("arguments", [{"bill_no": "R-4900"}, {"items": DRAFT_ITEMS}])
 def test_another_companys_invoice_isnt_a_duplicate(
     mcp: Session, erp: FakeErpnext, arguments: dict[str, Any]
@@ -428,6 +436,7 @@ def test_a_create_sent_again_is_refused_naming_the_first_draft(
     assert len(erp.writes(PATH)) == 1
 
 
+# REQ-005-D036
 def test_without_a_bill_the_items_match(mcp: Session, erp: FakeErpnext) -> None:
     result = create(mcp, items=DRAFT_ITEMS)
     assert result.error
@@ -445,6 +454,7 @@ def test_without_a_bill_the_items_match(mcp: Session, erp: FakeErpnext) -> None:
 # Warnings (REQ-005-PRS-F007, REQ-001-PRS-F012, REQ-001-PRS-F016)
 
 
+# REQ-005-D048, REQ-005-D049
 def test_a_replaced_expense_account_warns(mcp: Session, erp: FakeErpnext) -> None:
     erp.stock_items.add("PAPER")
     row = {**ONE_ITEM[0], "expense_account": "4930 - Office - EX"}
@@ -464,7 +474,9 @@ def test_a_replaced_expense_account_warns(mcp: Session, erp: FakeErpnext) -> Non
 @pytest.mark.parametrize(
     ("stock", "row"),
     [
+        # REQ-005-D053
         (True, ONE_ITEM[0]),  # no account given
+        # REQ-005-D054
         (False, {**ONE_ITEM[0], "expense_account": "4930 - Office - EX"}),  # kept
     ],
 )
@@ -504,6 +516,7 @@ def test_a_purchase_template_without_tax_warns_on_create_and_update(
 # update_draft_purchase_invoice
 
 
+# REQ-005-D023
 def test_an_update_sends_exactly_the_catalogued_body(mcp: Session, erp: FakeErpnext) -> None:
     row = {"item_code": "PAPER", "qty": 12, "rate": 19, "expense_account": "4930 - Office - EX"}
     result = update(
@@ -616,6 +629,7 @@ def test_an_update_refuses_what_it_doesnt_take(
     assert erp.received == []
 
 
+# REQ-005-D020
 def test_a_posting_date_set_by_an_update_is_kept(mcp: Session, erp: FakeErpnext) -> None:
     dated = update(mcp, posting_date="2026-11-02").data
     erp.today = "2026-10-30"
@@ -649,6 +663,7 @@ def test_a_stale_update_changes_nothing(mcp: Session, erp: FakeErpnext) -> None:
     assert erp.writes() == []
 
 
+# REQ-005-D050
 def test_an_update_warns_where_an_expense_account_was_replaced(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -677,6 +692,7 @@ def test_an_update_of_the_bill_date_recounts_the_due_date(mcp: Session, erp: Fak
 # Tax withholding
 
 
+# REQ-005-D026, REQ-005-D027
 @pytest.mark.parametrize(
     "withholding", [{"tax_withholding_category": "TDS"}, {"tax_withholding_group": "Contractors"}]
 )
@@ -692,6 +708,7 @@ def test_a_supplier_with_withholding_gets_it_applied(
     assert post.body["apply_tds"] == 1
 
 
+# REQ-005-D028
 def test_a_supplier_without_withholding_gets_none(mcp: Session, erp: FakeErpnext) -> None:
     create(mcp, bill_no="R-7000")
     [post] = erp.writes(PATH)
@@ -708,6 +725,7 @@ def test_an_unknown_supplier_names_the_input(mcp: Session, erp: FakeErpnext) -> 
 # The bill check on update (REQ-005-PRS-F006)
 
 
+# REQ-005-D044
 def test_an_update_to_a_recorded_bill_warns(mcp: Session, erp: FakeErpnext) -> None:
     result = update(mcp, bill_no="R-4711").data
     assert result["warnings"] == [BY_BILL.warning("ACC-PINV-2026-00001")]
@@ -724,6 +742,7 @@ def test_an_update_to_a_recorded_bill_warns(mcp: Session, erp: FakeErpnext) -> N
     assert comment["content"].endswith(f"<br>{result['warnings'][0]}")
 
 
+# REQ-005-D045
 def test_an_update_to_another_drafts_bill_warns(mcp: Session, erp: FakeErpnext) -> None:
     other = purchase_invoice("ACC-PINV-2026-00011", bill_no="R-4900", docstatus=0, status="Draft")
     erp.add("Purchase Invoice", other)
@@ -734,10 +753,12 @@ def test_an_update_to_another_drafts_bill_warns(mcp: Session, erp: FakeErpnext) 
     assert comment["content"].endswith(f"<br>{result['warnings'][0]}")
 
 
+# REQ-005-D046
 def test_an_update_to_a_cancelled_bill_doesnt_warn(mcp: Session) -> None:
     assert update(mcp, bill_no="R-4712").data["warnings"] == []
 
 
+# REQ-005-D047
 def test_the_drafts_own_bill_doesnt_warn(mcp: Session, erp: FakeErpnext) -> None:
     result = update(mcp, bill_no="R-4800").data
     assert result["warnings"] == []
@@ -749,6 +770,7 @@ def test_the_drafts_own_bill_doesnt_warn(mcp: Session, erp: FakeErpnext) -> None
 # Row warnings: per row, and accounts without regard to case
 
 
+# REQ-005-D051
 def test_the_cap_counts_rows_not_warnings(mcp: Session, erp: FakeErpnext) -> None:
     erp.rules["PAPER"] = 18.0
     erp.stock_items.add("PAPER")
@@ -758,6 +780,7 @@ def test_the_cap_counts_rows_not_warnings(mcp: Session, erp: FakeErpnext) -> Non
     assert not any("more rows" in w for w in result["warnings"])
 
 
+# REQ-005-D055
 def test_an_account_in_another_case_doesnt_warn(mcp: Session, erp: FakeErpnext) -> None:
     row = {**ONE_ITEM[0], "expense_account": "4930 - office - ex"}
     result = create(mcp, bill_no="R-7000", items=[row]).data
@@ -771,8 +794,11 @@ def test_an_account_in_another_case_doesnt_warn(mcp: Session, erp: FakeErpnext) 
 @pytest.mark.parametrize(
     "arguments",
     [
+        # REQ-005-D041
         {"items": [{**DRAFT_ITEMS[0], "qty": 6}]},
+        # REQ-005-D042
         {"items": [{**DRAFT_ITEMS[0], "item_code": "TONER"}]},
+        # REQ-005-D043
         {"items": DRAFT_ITEMS, "posting_date": "2026-10-30"},
     ],
 )
@@ -784,6 +810,7 @@ def test_a_create_differing_from_the_draft_goes_through(
     assert result.data["warnings"] == []
 
 
+# REQ-005-D039
 def test_a_submitted_invoice_with_the_same_items_isnt_a_duplicate(
     mcp: Session, erp: FakeErpnext
 ) -> None:
@@ -793,6 +820,7 @@ def test_a_submitted_invoice_with_the_same_items_isnt_a_duplicate(
     assert result.data["warnings"] == []
 
 
+# REQ-005-D037
 def test_the_items_match_in_another_order(mcp: Session) -> None:
     paper, toner = ONE_ITEM[0], {"item_code": "TONER", "qty": 1, "rate": 90}
     first = create(mcp, items=[paper, toner]).data
@@ -801,6 +829,7 @@ def test_the_items_match_in_another_order(mcp: Session) -> None:
     assert again.text == BY_ITEMS.refusal(first["name"])
 
 
+# REQ-005-D038
 def test_a_draft_with_an_added_free_item_still_matches(mcp: Session, erp: FakeErpnext) -> None:
     erp.free_items["PAPER"] = "GIFT"
     first = create(mcp).data
