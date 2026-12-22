@@ -64,6 +64,7 @@ def test_get_journal_entry_with_its_rows(mcp: Session, seeded: Seed) -> None:
     assert rows == [(seeded.bank_ledger, 1000, 0), (CAPITAL, 0, 1000)]
 
 
+# REQ-006-D039
 def test_general_ledger_of_a_voucher(mcp: Session, seeded: Seed) -> None:
     report = mcp.call(
         "report_general_ledger", {**year(seeded), "voucher_no": seeded.sales_invoice}
@@ -87,6 +88,7 @@ def test_general_ledger_of_a_voucher(mcp: Session, seeded: Seed) -> None:
     assert report["currency"] == "EUR"
 
 
+# REQ-006-D039
 def test_general_ledger_of_an_account_runs_its_balance(mcp: Session, seeded: Seed) -> None:
     report = mcp.call("report_general_ledger", {**year(seeded), "account": seeded.bank_ledger}).data
     records = report["records"]
@@ -116,6 +118,7 @@ def test_general_ledger_of_an_account_in_another_currency(mcp: Session, seeded: 
     assert (report["records"], report["currency"]) == ([], "USD")
 
 
+# REQ-006-D039
 def test_general_ledger_of_a_party(mcp: Session, seeded: Seed) -> None:
     report = mcp.call(
         "report_general_ledger",
@@ -129,6 +132,7 @@ def test_general_ledger_of_a_party(mcp: Session, seeded: Seed) -> None:
     assert report["records"][-1]["balance"] == report["closing"]["balance"] == 69
 
 
+# REQ-006-D053
 def test_trial_balance_of_the_year(mcp: Session, seeded: Seed) -> None:
     report = mcp.call("report_trial_balance", {**year(seeded), "limit": 100}).data
     assert report["fiscal_year"] == str(seeded.posted.year)
@@ -158,6 +162,7 @@ def test_trial_balance_of_the_year(mcp: Session, seeded: Seed) -> None:
     assert sums == report["totals"]
 
 
+# REQ-006-D053
 def test_trial_balance_shows_accounts_without_values_when_asked(mcp: Session, seeded: Seed) -> None:
     def accounts(show: bool) -> set[str]:
         """Every page: with zero values, the chart has more accounts than one holds."""
