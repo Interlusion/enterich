@@ -31,7 +31,7 @@ services:
   # from an earlier start is migrated when the image brings other versions, and one
   # whose creation didn't finish is refused: remove it with `down`.
   site:
-    image: frappe/erpnext:v16.63.0@sha256:d31ab07d6642c6e4516daf3e0cb20fc23f833b3173c2426e3026f05a27c04e2b
+    image: frappe/erpnext:v16.64.0@sha256:0a2c23f35b509d1c98acaeb55471f2c8735e24f2d5583e3020725f77a7255f76
     volumes: *sites
     depends_on:
       db:
@@ -68,7 +68,7 @@ services:
         echo "$$versions" > "$$stamp"
 
   backend:
-    image: frappe/erpnext:v16.63.0@sha256:d31ab07d6642c6e4516daf3e0cb20fc23f833b3173c2426e3026f05a27c04e2b
+    image: frappe/erpnext:v16.64.0@sha256:0a2c23f35b509d1c98acaeb55471f2c8735e24f2d5583e3020725f77a7255f76
     volumes: *sites
     depends_on:
       site:
@@ -82,7 +82,7 @@ services:
 
   # Background jobs, such as the setup wizard's.
   worker:
-    image: frappe/erpnext:v16.63.0@sha256:d31ab07d6642c6e4516daf3e0cb20fc23f833b3173c2426e3026f05a27c04e2b
+    image: frappe/erpnext:v16.64.0@sha256:0a2c23f35b509d1c98acaeb55471f2c8735e24f2d5583e3020725f77a7255f76
     volumes: *sites
     depends_on:
       site:
